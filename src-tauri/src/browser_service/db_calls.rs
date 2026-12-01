@@ -35,7 +35,7 @@ pub(crate) struct AllMatchedEntries {
 }
 
 pub(crate) fn find_matching_in_enabled_db_entries(input_url: &str) -> Result<AllMatchedEntries> {
-    // TODO: Need to get only the browser enabaled databases
+    // TODO: Need to get only the browser enabled databases
     // Only unlocked databases are reachable from the extension; a locked (but open)
     // db is excluded so no matches leak from it.
     let enabled_db_keys = kp_service::unlocked_kdbx_cache_keys()?;
@@ -44,9 +44,12 @@ pub(crate) fn find_matching_in_enabled_db_entries(input_url: &str) -> Result<All
 
     let browser_enabled_db_available = !enabled_db_keys.is_empty();
 
+    let match_rule = crate::app_state::AppState::state_instance().browser_url_match_rule();
+
     let entries = kp_service::browser_extension::find_matching_in_enabled_db_entries(
         &enabled_db_keys,
         input_url,
+        match_rule,
     )?;
 
     Ok(AllMatchedEntries {

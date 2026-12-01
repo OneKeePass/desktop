@@ -625,8 +625,8 @@ impl Request {
             },
             Err(e) => ResponseResult::from_error(
                 ResponseActionName::GetCustomIcon,
-                &format!("{}", e),
                 request_id,
+                &format!("{}", e),
             ),
         };
 
@@ -1076,7 +1076,7 @@ impl ResponseActionName {
     }
 
     fn from_error(self, error: onekeepass_core::error::Error, request_id: &str) -> ResponseResult {
-        ResponseResult::from_error(self, &format!("{}", error,), request_id)
+        ResponseResult::from_error(self, request_id, &format!("{}", error,))
     }
 }
 
@@ -1113,7 +1113,7 @@ impl ResponseResult {
         }
     }
 
-    fn from_error(action: ResponseActionName, error: &str, request_id: &str) -> Self {
+    fn from_error(action: ResponseActionName, request_id: &str, error: &str) -> Self {
         ResponseResult {
             ok: None,
             error: Some(ErrorInfo {

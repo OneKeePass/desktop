@@ -36,7 +36,9 @@
         "selectTag": "Select a tag or start entering a new tag and add",
         "sendToBackgroundNotOnWayland": "Send window to background is not available on Wayland, which does not let an app switch to another app's window.",
         "sshAgentUnavailableFlatpak": "Not available in the Flatpak build. Use the deb, rpm or AppImage package if you need the SSH agent.",
-        "transformRounds": "Number of passes the key derivation makes. Higher values make unlocking slower for you and much slower for anyone trying to guess your password."
+        "transformRounds": "Number of passes the key derivation makes. Higher values make unlocking slower for you and much slower for anyone trying to guess your password.",
+        "urlMatchPreferExactHostHelp": "Logins saved for the exact address of the page are offered first. A login saved for admin.example.com is not offered on mail.example.com when a login for mail.example.com exists. If no login matches the exact address, all logins for the site are offered. To have a login offered on another address too, add that address to the login's Additional URLs.",
+        "urlMatchWholeDomainHelp": "All logins saved for any address of the site are offered, those for the exact address of the page first. On mail.example.com, logins saved for example.com and admin.example.com are offered too."
     },
     "titles": {
         "backups": "Backups",
@@ -269,6 +271,9 @@
         "types": "Types",
         "uploadFile": "Upload a file",
         "upperCaseAZ": "Uppercase (A-Z)",
+        "urlMatchPreferExactHost": "Prefer the exact site address",
+        "urlMatchRule": "Logins offered for a site",
+        "urlMatchWholeDomain": "All addresses of the site",
         "useRefForUsernamePassword": "Use references for username and password",
         "uuid": "Uuid",
         "version": "Version",

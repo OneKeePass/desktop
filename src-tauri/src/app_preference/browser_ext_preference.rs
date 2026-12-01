@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
+use onekeepass_core::db_service::browser_extension::UrlMatchRule;
 use onekeepass_core::error::{self, Result};
 
 use crate::browser_service::{
@@ -20,6 +21,8 @@ pub(crate) struct BrowserExtSupportData {
     allowed_browsers: Vec<String>,
     #[serde(default)]
     reconnect_browsers: Vec<String>,
+    #[serde(default)]
+    url_match_rule: UrlMatchRule,
 }
 
 // App level extension preference
@@ -38,9 +41,19 @@ pub(crate) struct BrowserExtSupport {
     // We update this field through 'user_confirmation' fn separately
     #[serde(skip)]
     user_confirmed_browsers: HashSet<String>,
+
+    // Which URL matches the extension is offered for a page. Older preference
+    // files do not have it and load with the default (prefer exact host).
+    #[serde(default)]
+    url_match_rule: UrlMatchRule,
 }
 
 impl BrowserExtSupport {
+    pub(crate) fn url_match_rule(&self) -> UrlMatchRule {
+        log::debug!("Returning url_match_rule {:?}",self.url_match_rule);
+        self.url_match_rule
+    }
+
     pub(crate) fn is_extension_use_enabled(&self, browser_id: &str) -> bool {
         let val = browser_id.to_string();
         self.extension_use_enabled
@@ -150,8 +163,14 @@ impl BrowserExtSupport {
 
     // Called when the app level "Browser extension support" settings are changed
     pub(super) fn update(&mut self, other: BrowserExtSupportData) -> Result<()> {
-        log::debug!("BrowserExtSupport update is called - existing allowed_browsers {:?}, new allowed_browsers {:?}",
-            &self.allowed_browsers, &other.allowed_browsers, );
+        // log::debug!("BrowserExtSupport update is called - existing allowed_browsers {:?}, new allowed_browsers {:?}",
+        //     &self.allowed_browsers, &other.allowed_browsers, );
+
+        log::debug!("BrowserExtSupportData update is called - incoming data {:?}",&other);
+
+        // Independent of the browser manifests below, so it is kept even if writing
+        // a manifest fails.
+        self.url_match_rule = other.url_match_rule;
 
         // Save prior state so we can roll back if writing the manifest fails.
         let orig_enabled = self.extension_use_enabled;
@@ -422,3 +441,28 @@ impl BrowserExtSupport {
 //     // List of browsers granted to use extension to connect to this database in 'db_key'
 //     allowed_browsers: Vec<String>,
 // }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn older_preference_without_url_match_rule_loads_default() {
+        let support: BrowserExtSupport = toml::from_str(
+            "extension_use_enabled = true\nallowed_browsers = [\"Firefox\"]\n",
+        )
+        .unwrap();
+        assert_eq!(support.url_match_rule(), UrlMatchRule::PreferExactHost);
+    }
+
+    #[test]
+    fn url_match_rule_round_trips_through_toml() {
+        let support: BrowserExtSupport = toml::from_str(
+            "extension_use_enabled = true\nallowed_browsers = []\nurl_match_rule = \"whole_domain\"\n",
+        )
+        .unwrap();
+        assert_eq!(support.url_match_rule(), UrlMatchRule::WholeDomain);
+        let written = toml::to_string(&support).unwrap();
+        assert!(written.contains("url_match_rule = \"whole_domain\""));
+    }
+}

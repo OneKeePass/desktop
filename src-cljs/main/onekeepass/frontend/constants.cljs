@@ -163,6 +163,10 @@
 (def WINDOW_ACTION_ON_COPY_MINIMIZE "minimize")
 (def WINDOW_ACTION_ON_COPY_BACKGROUND "background")
 
+;; Values of the browser extension's url match rule preference (Rust UrlMatchRule)
+(def URL_MATCH_PREFER_EXACT_HOST "prefer_exact_host")
+(def URL_MATCH_WHOLE_DOMAIN "whole_domain")
+
 (def GROUP "Group")
 
 ;; Some entry standard fields

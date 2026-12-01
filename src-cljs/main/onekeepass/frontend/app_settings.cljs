@@ -285,6 +285,29 @@
 (defn- unavailable-note [help-key]
   [mui-alert {:severity "info" :sx {:mb 2}} (t/lstr-h help-key)])
 
+;; Which of a site's saved logins the browser extension offers. A preference saved
+;; before this setting existed has no value and is shown with the default.
+;; The '?' tooltip explains the option that is currently selected.
+(defn- url-match-rule-select [{:keys [extension-use-enabled url-match-rule]}]
+  (let [rule (if (str/blank? url-match-rule)
+               const/URL_MATCH_PREFER_EXACT_HOST
+               url-match-rule)]
+    [mui-stack {:direction "row" :sx {:align-items "flex-end" :mt 2}}
+     [m/text-field {:label (t/lstr-l "urlMatchRule")
+                    :value rule
+                    :select true
+                    :disabled (not extension-use-enabled)
+                    :on-change (app-settings-events/field-update-factory
+                                [:preference-data :browser-ext-support :url-match-rule])
+                    :variant "standard" :fullWidth true}
+      [mui-menu-item {:value const/URL_MATCH_PREFER_EXACT_HOST}
+       (t/lstr-l "urlMatchPreferExactHost")]
+      [mui-menu-item {:value const/URL_MATCH_WHOLE_DOMAIN}
+       (t/lstr-l "urlMatchWholeDomain")]]
+     [field-help-icon (t/lstr-h (if (= rule const/URL_MATCH_WHOLE_DOMAIN)
+                                  "urlMatchWholeDomainHelp"
+                                  "urlMatchPreferExactHostHelp"))]]))
+
 (defn browser-integration [{:keys [_error-fields]
                             {:keys  [browser-ext-support]} :preference-data}]
   ;; (println "browser-ext-support: " browser-ext-support)
@@ -308,7 +331,8 @@
                                        (app-settings-events/field-update
                                         [:preference-data :browser-ext-support :allowed-browsers] []))
                                      (app-settings-events/field-update [:preference-data :browser-ext-support :extension-use-enabled] checked?)))}])
-          :label (tr-l "enableBrowserIntegration")}]]]]
+          :label (tr-l "enableBrowserIntegration")}]]
+       [url-match-rule-select browser-ext-support]]]
      #_[browser-manifest-statuses]]))
 
 ;; SSH agent settings panel. Like the other preference panels, the enable

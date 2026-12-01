@@ -461,6 +461,14 @@ impl AppState {
             .is_extension_use_enabled(browser_id)
     }
 
+    // Called from the browser service when finding the entries for a page
+    pub(crate) fn browser_url_match_rule(
+        &self,
+    ) -> onekeepass_core::db_service::browser_extension::UrlMatchRule {
+        let store_pref = self.preference.lock().unwrap();
+        store_pref.browser_ext_support_preference().url_match_rule()
+    }
+
     // pub(crate) fn is_allowed_browser(&self, browser_id: &str) -> bool {
     //     let store_pref = self.preference.lock().unwrap();
     //     store_pref
