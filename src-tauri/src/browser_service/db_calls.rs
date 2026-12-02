@@ -1,6 +1,8 @@
 use onekeepass_core::db_service as kp_service;
 
-use onekeepass_core::db_service::browser_extension::{EntryBasicInfo, GroupInfo, PasskeySummary};
+use onekeepass_core::db_service::browser_extension::{
+    BrowserEntryListKind, EntryBasicInfo, GroupInfo, PasskeySummary,
+};
 use onekeepass_core::error::Result;
 use serde::Serialize;
 use uuid::Uuid;
@@ -34,7 +36,10 @@ pub(crate) struct AllMatchedEntries {
     matched_entries: Vec<kp_service::browser_extension::MatchedDbEntries>,
 }
 
-pub(crate) fn find_matching_in_enabled_db_entries(input_url: &str) -> Result<AllMatchedEntries> {
+pub(crate) fn find_matching_in_enabled_db_entries(
+    input_url: &str,
+    list_kind: BrowserEntryListKind,
+) -> Result<AllMatchedEntries> {
     // TODO: Need to get only the browser enabled databases
     // Only unlocked databases are reachable from the extension; a locked (but open)
     // db is excluded so no matches leak from it.
@@ -50,6 +55,7 @@ pub(crate) fn find_matching_in_enabled_db_entries(input_url: &str) -> Result<All
         &enabled_db_keys,
         input_url,
         match_rule,
+        list_kind,
     )?;
 
     Ok(AllMatchedEntries {
@@ -65,6 +71,15 @@ pub(crate) fn entry_details_by_id(
     entry_uuid: &Uuid,
 ) -> Result<kp_service::browser_extension::BasicEntryCredentialInfo> {
     kp_service::browser_extension::basic_entry_credential_info(db_key, entry_uuid)
+}
+
+// Only the current code, its ttl and period; the otp secret stays in the app
+#[inline]
+pub(crate) fn entry_current_otp(
+    db_key: &str,
+    entry_uuid: &Uuid,
+) -> Result<kp_service::browser_extension::BrowserOtpCode> {
+    kp_service::browser_extension::browser_entry_current_otp(db_key, entry_uuid)
 }
 
 #[inline]
