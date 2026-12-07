@@ -36,7 +36,9 @@
         "selectTag": "Valitse tunniste tai aloita uuden tunnisteen syöttäminen ja lisää",
         "sendToBackgroundNotOnWayland": "Ikkunan siirtäminen taustalle ei ole käytettävissä Waylandissa, joka ei anna sovelluksen vaihtaa toisen sovelluksen ikkunaan.",
         "sshAgentUnavailableFlatpak": "Ei käytettävissä Flatpak-versiossa. Käytä deb-, rpm- tai AppImage-pakettia, jos tarvitset SSH-agenttia.",
-        "transformRounds": "Avaimen johtamisen kierrosten määrä. Suuremmat arvot hidastavat avaamista sinulle ja huomattavasti enemmän ketä tahansa, joka yrittää arvata salasanasi."
+        "transformRounds": "Avaimen johtamisen kierrosten määrä. Suuremmat arvot hidastavat avaamista sinulle ja huomattavasti enemmän ketä tahansa, joka yrittää arvata salasanasi.",
+        "urlMatchPreferExactHostHelp": "Sivun tarkalle osoitteelle tallennetut kirjautumistiedot tarjotaan ensin. Osoitteelle admin.example.com tallennettuja kirjautumistietoja ei tarjota osoitteessa mail.example.com, jos osoitteelle mail.example.com on kirjautumistiedot. Jos mikään kirjautumistieto ei vastaa tarkkaa osoitetta, tarjotaan kaikki sivuston kirjautumistiedot. Jos haluat, että kirjautumistiedot tarjotaan myös toisessa osoitteessa, lisää osoite kirjautumistietojen kohtaan \"Lisä URLs\".",
+        "urlMatchWholeDomainHelp": "Kaikki sivuston mille tahansa osoitteelle tallennetut kirjautumistiedot tarjotaan, sivun tarkan osoitteen kirjautumistiedot ensin. Osoitteessa mail.example.com tarjotaan myös osoitteille example.com ja admin.example.com tallennetut kirjautumistiedot."
     },
     "titles": {
         "backups": "Varmuuskopiot",
@@ -269,6 +271,9 @@
         "types": "Tyyppi",
         "uploadFile": "Lähetä tiedosto",
         "upperCaseAZ": "Isot kirjaimet (A-Z)",
+        "urlMatchPreferExactHost": "Suosi sivuston tarkkaa osoitetta",
+        "urlMatchRule": "Sivustolle tarjottavat kirjautumistiedot",
+        "urlMatchWholeDomain": "Kaikki sivuston osoitteet",
         "useRefForUsernamePassword": "Käytä käyttäjätunnuksen ja salasanan suosituksia",
         "uuid": "Uuid",
         "version": "Versio",

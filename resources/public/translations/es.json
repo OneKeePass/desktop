@@ -36,7 +36,9 @@
         "selectTag": "Selecciona una etiqueta o empieza a introducir una nueva y añade",
         "sendToBackgroundNotOnWayland": "Enviar la ventana a segundo plano no está disponible en Wayland, que no permite que una aplicación cambie a la ventana de otra aplicación.",
         "sshAgentUnavailableFlatpak": "No disponible en la versión Flatpak. Use el paquete deb, rpm o AppImage si necesita el agente SSH.",
-        "transformRounds": "Número de pasadas que realiza la derivación de la clave. Los valores más altos hacen que el desbloqueo sea más lento para usted y mucho más lento para quien intente adivinar su contraseña."
+        "transformRounds": "Número de pasadas que realiza la derivación de la clave. Los valores más altos hacen que el desbloqueo sea más lento para usted y mucho más lento para quien intente adivinar su contraseña.",
+        "urlMatchPreferExactHostHelp": "Primero se ofrecen los inicios de sesión guardados para la dirección exacta de la página. Un inicio de sesión guardado para admin.example.com no se ofrece en mail.example.com si existe uno para mail.example.com. Si ningún inicio de sesión coincide con la dirección exacta, se ofrecen todos los del sitio. Para que un inicio de sesión se ofrezca también en otra dirección, añada esa dirección a «URL adicionales» del inicio de sesión.",
+        "urlMatchWholeDomainHelp": "Se ofrecen todos los inicios de sesión guardados para cualquier dirección del sitio, primero los de la dirección exacta de la página. En mail.example.com también se ofrecen los guardados para example.com y admin.example.com."
     },
     "titles": {
         "backups": "Copias de seguridad",
@@ -269,6 +271,9 @@
         "types": "Tipos",
         "uploadFile": "Subir un archivo",
         "upperCaseAZ": "Mayúsculas(A-Z)",
+        "urlMatchPreferExactHost": "Preferir la dirección exacta del sitio",
+        "urlMatchRule": "Inicios de sesión ofrecidos para un sitio",
+        "urlMatchWholeDomain": "Todas las direcciones del sitio",
         "useRefForUsernamePassword": "Usar referencias para nombre de usuario y contraseña",
         "uuid": "Uuid",
         "version": "Versión",

@@ -36,7 +36,9 @@
         "selectTag": "选择一个标签或者添加一个新的标签",
         "sendToBackgroundNotOnWayland": "Wayland 下无法将窗口移至后台，因为 Wayland 不允许应用切换到其他应用的窗口。",
         "sshAgentUnavailableFlatpak": "Flatpak 版本中不可用。如需使用 SSH 代理，请使用 deb、rpm 或 AppImage 安装包。",
-        "transformRounds": "密钥派生执行的迭代次数。数值越高，您解锁的速度越慢，而试图猜测您密码的人则会慢得多。"
+        "transformRounds": "密钥派生执行的迭代次数。数值越高，您解锁的速度越慢，而试图猜测您密码的人则会慢得多。",
+        "urlMatchPreferExactHostHelp": "优先提供为页面确切地址保存的登录项。如果存在 mail.example.com 的登录项，则在 mail.example.com 上不会提供为 admin.example.com 保存的登录项。如果没有登录项与确切地址匹配，则提供该网站的所有登录项。若要让某个登录项也在其他地址上提供，请将该地址添加到该登录项的“额外的URLs”中。",
+        "urlMatchWholeDomainHelp": "提供为该网站任意地址保存的所有登录项，其中页面确切地址的登录项优先。在 mail.example.com 上，也会提供为 example.com 和 admin.example.com 保存的登录项。"
     },
     "titles": {
         "backups": "备份",
@@ -269,6 +271,9 @@
         "types": "类型",
         "uploadFile": "上传文件",
         "upperCaseAZ": "大写",
+        "urlMatchPreferExactHost": "优先使用网站的确切地址",
+        "urlMatchRule": "为网站提供的登录项",
+        "urlMatchWholeDomain": "网站的所有地址",
         "useRefForUsernamePassword": "使用用户名和密码的引用",
         "uuid": "UUID",
         "version": "版本",

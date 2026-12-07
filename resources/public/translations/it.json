@@ -36,7 +36,9 @@
         "selectTag": "Seleziona un tag o inizia a digitarne uno nuovo e aggiungilo",
         "sendToBackgroundNotOnWayland": "L'invio della finestra in secondo piano non è disponibile su Wayland, che non consente a un'app di passare alla finestra di un'altra app.",
         "sshAgentUnavailableFlatpak": "Non disponibile nella versione Flatpak. Usa il pacchetto deb, rpm o AppImage se ti serve l'agente SSH.",
-        "transformRounds": "Numero di passaggi eseguiti dalla derivazione della chiave. Valori più alti rendono lo sblocco più lento per te e molto più lento per chi tenta di indovinare la password."
+        "transformRounds": "Numero di passaggi eseguiti dalla derivazione della chiave. Valori più alti rendono lo sblocco più lento per te e molto più lento per chi tenta di indovinare la password.",
+        "urlMatchPreferExactHostHelp": "Gli accessi salvati per l'indirizzo esatto della pagina vengono proposti per primi. Un accesso salvato per admin.example.com non viene proposto su mail.example.com se esiste un accesso per mail.example.com. Se nessun accesso corrisponde all'indirizzo esatto, vengono proposti tutti gli accessi del sito. Per far proporre un accesso anche su un altro indirizzo, aggiungi quell'indirizzo agli \"URL Aggiuntivi\" dell'accesso.",
+        "urlMatchWholeDomainHelp": "Vengono proposti tutti gli accessi salvati per qualsiasi indirizzo del sito, prima quelli per l'indirizzo esatto della pagina. Su mail.example.com vengono proposti anche gli accessi salvati per example.com e admin.example.com."
     },
     "titles": {
         "backups": "Backup",
@@ -269,6 +271,9 @@
         "types": "Tipi",
         "uploadFile": "Carica un file",
         "upperCaseAZ": "Maiuscolo (A-Z)",
+        "urlMatchPreferExactHost": "Preferisci l'indirizzo esatto del sito",
+        "urlMatchRule": "Accessi proposti per un sito",
+        "urlMatchWholeDomain": "Tutti gli indirizzi del sito",
         "useRefForUsernamePassword": "Usa riferimenti per nome utente e password",
         "uuid": "Uuid",
         "version": "Versione",

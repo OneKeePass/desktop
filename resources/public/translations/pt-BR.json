@@ -36,7 +36,9 @@
         "selectTag": "Selecione uma etiqueta ou comece a digitar uma nova etiqueta e adicione",
         "sendToBackgroundNotOnWayland": "Enviar a janela para segundo plano não está disponível no Wayland, que não permite que um aplicativo alterne para a janela de outro aplicativo.",
         "sshAgentUnavailableFlatpak": "Não disponível na versão Flatpak. Use o pacote deb, rpm ou AppImage se precisar do agente SSH.",
-        "transformRounds": "Número de passagens que a derivação de chave realiza. Valores mais altos tornam o desbloqueio mais lento para você e muito mais lento para quem tentar adivinhar sua senha."
+        "transformRounds": "Número de passagens que a derivação de chave realiza. Valores mais altos tornam o desbloqueio mais lento para você e muito mais lento para quem tentar adivinhar sua senha.",
+        "urlMatchPreferExactHostHelp": "Os logins salvos para o endereço exato da página são oferecidos primeiro. Um login salvo para admin.example.com não é oferecido em mail.example.com quando existe um login para mail.example.com. Se nenhum login corresponder ao endereço exato, todos os logins do site são oferecidos. Para que um login também seja oferecido em outro endereço, adicione esse endereço às \"URLs adicionais\" do login.",
+        "urlMatchWholeDomainHelp": "Todos os logins salvos para qualquer endereço do site são oferecidos, primeiro os do endereço exato da página. Em mail.example.com, os logins salvos para example.com e admin.example.com também são oferecidos."
     },
     "titles": {
         "backups": "Backups",
@@ -269,6 +271,9 @@
         "types": "Tipos",
         "uploadFile": "Enviar um arquivo",
         "upperCaseAZ": "Maiúsculas (A-Z)",
+        "urlMatchPreferExactHost": "Preferir o endereço exato do site",
+        "urlMatchRule": "Logins oferecidos para um site",
+        "urlMatchWholeDomain": "Todos os endereços do site",
         "useRefForUsernamePassword": "Usar referências para nome de usuário e senha",
         "uuid": "UUID",
         "version": "Versão",

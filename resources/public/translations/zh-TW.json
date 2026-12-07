@@ -36,7 +36,9 @@
         "selectTag": "選擇一個標籤或者添加一個新的標籤",
         "sendToBackgroundNotOnWayland": "Wayland 下無法將視窗移至背景，因為 Wayland 不允許應用程式切換到其他應用程式的視窗。",
         "sshAgentUnavailableFlatpak": "Flatpak 版本中無法使用。如需使用 SSH 代理，請使用 deb、rpm 或 AppImage 安裝套件。",
-        "transformRounds": "金鑰派生執行的反覆運算次數。數值越高，您解鎖的速度越慢，而試圖猜測您密碼的人則會慢得多。"
+        "transformRounds": "金鑰派生執行的反覆運算次數。數值越高，您解鎖的速度越慢，而試圖猜測您密碼的人則會慢得多。",
+        "urlMatchPreferExactHostHelp": "優先提供為頁面確切位址儲存的登入項目。如果存在 mail.example.com 的登入項目，則在 mail.example.com 上不會提供為 admin.example.com 儲存的登入項目。如果沒有登入項目與確切位址相符，則提供該網站的所有登入項目。若要讓某個登入項目也在其他位址上提供，請將該位址加入該登入項目的「額外的URLs」中。",
+        "urlMatchWholeDomainHelp": "提供為該網站任何位址儲存的所有登入項目，其中頁面確切位址的登入項目優先。在 mail.example.com 上，也會提供為 example.com 和 admin.example.com 儲存的登入項目。"
     },
     "titles": {
         "backups": "備份",
@@ -269,6 +271,9 @@
         "types": "類型",
         "uploadFile": "上傳檔",
         "upperCaseAZ": "大寫",
+        "urlMatchPreferExactHost": "優先使用網站的確切位址",
+        "urlMatchRule": "為網站提供的登入項目",
+        "urlMatchWholeDomain": "網站的所有位址",
         "useRefForUsernamePassword": "使用用戶名和密碼的引用",
         "uuid": "UUID",
         "version": "版本",
