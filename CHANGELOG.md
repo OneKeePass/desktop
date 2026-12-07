@@ -4,6 +4,10 @@
 - New **Tools -> Find Entries** page (Shift+Ctrl/Cmd+F) to list entries with attachments, passkeys, TOTP or history, or sorted by size
 - **Remember key file** option in the Open Database dialog. Only the key file location is saved on this computer, not the key file itself
 - A URL without a scheme, such as `example.com`, now opens as `https://example.com`. URLs with schemes other than http or https are not opened
+- New browser integration setting **Logins offered for a site**. **Prefer the exact site address** (the default) offers logins saved for the page's exact address first, and **All addresses of the site** offers logins for every address of the site
+- The browser extension can now fill the current one-time password (TOTP) code into a site's code field. The TOTP secret never leaves the app.
+- Entries that have a passkey but no password are no longer offered in the browser extension's login list
+- Thanks to [Rovart](https://github.com/Rovart) for the ideas and works behind some of the  browser extension support changes added in this release
 
 #### Fixed
 - Custom icons now show for databases opened through auto open, instead of the built-in icons
