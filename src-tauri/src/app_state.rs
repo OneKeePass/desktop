@@ -236,6 +236,7 @@ impl AppState {
         store.get(db_key).cloned().flatten()
     }
 
+    #[allow(dead_code)] // Retained for reference.
     pub(crate) fn clear_remote_mtime(&self, db_key: &str) {
         let mut store = self.remote_mtimes.lock().unwrap();
         store.remove(db_key);
@@ -458,6 +459,14 @@ impl AppState {
         store_pref
             .browser_ext_support_preference()
             .is_extension_use_enabled(browser_id)
+    }
+
+    // Called from the browser service when finding the entries for a page
+    pub(crate) fn browser_url_match_rule(
+        &self,
+    ) -> onekeepass_core::db_service::browser_extension::UrlMatchRule {
+        let store_pref = self.preference.lock().unwrap();
+        store_pref.browser_ext_support_preference().url_match_rule()
     }
 
     // pub(crate) fn is_allowed_browser(&self, browser_id: &str) -> bool {

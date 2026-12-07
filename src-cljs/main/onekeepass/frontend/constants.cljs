@@ -118,6 +118,7 @@
 (def MENU_ID_CHECK_REMOTE_CHANGES "CheckRemoteChanges")
 (def MENU_ID_IMPORT "Import")
 (def MENU_ID_PASSWORD_GENERATOR "PasswordGenerator")
+(def MENU_ID_FIND_ENTRIES "FindEntries")
 (def MENU_ID_NEW_ENTRY "NewEntry")
 (def MENU_ID_EDIT_ENTRY "EditEntry")
 (def MENU_ID_CLONE_ENTRY "CloneEntry")
@@ -161,6 +162,10 @@
 (def WINDOW_ACTION_ON_COPY_NONE "none")
 (def WINDOW_ACTION_ON_COPY_MINIMIZE "minimize")
 (def WINDOW_ACTION_ON_COPY_BACKGROUND "background")
+
+;; Values of the browser extension's url match rule preference (Rust UrlMatchRule)
+(def URL_MATCH_PREFER_EXACT_HOST "prefer_exact_host")
+(def URL_MATCH_WHOLE_DOMAIN "whole_domain")
 
 (def GROUP "Group")
 

@@ -352,12 +352,17 @@
 
 (defn load-kdbx
   "Calls the API to read and parse the selected db file.
-   Calls the dispatch-fn with the received map of type 'KdbxLoaded' 
+   Calls the dispatch-fn with the received map of type 'KdbxLoaded'
+   The arg 'remember-key-file' is true/false to remember/forget the key file
+   against the recent entry and nil to leave it unchanged
   "
-  [file-name password key-file-name dispatch-fn]
-  (invoke-api "load_kdbx" {:db-file-name file-name
-                           :password password
-                           :key-file-name key-file-name} dispatch-fn))
+  ([file-name password key-file-name dispatch-fn]
+   (load-kdbx file-name password key-file-name nil dispatch-fn))
+  ([file-name password key-file-name remember-key-file dispatch-fn]
+   (invoke-api "load_kdbx" {:db-file-name file-name
+                            :password password
+                            :key-file-name key-file-name
+                            :remember-key-file remember-key-file} dispatch-fn)))
 
 (defn lock-kdbx [db-key dispatch-fn]
   (invoke-api "lock_kdbx" {:db-key db-key} dispatch-fn))
@@ -443,6 +448,13 @@
                  (if (map? entry-category)
                    entry-category
                    (csk/->camelCaseString entry-category))} dispatch-fn :convert-response true))
+
+(defn find-entries
+  "Gets the entries matching the find kind as defined in the enum EntryFindKind of onekeepass-core.
+   The arg 'kind' is a keyword (e.g :with-attachments, :by-size) that is sent as the camelCase
+   enum name. Returns a map (struct EntryFindResult)"
+  [db-key kind dispatch-fn]
+  (invoke-api "find_entries" {:db-key db-key :kind (csk/->camelCaseString kind)} dispatch-fn))
 
 (defn history-entries-summary [db-key entry-uuid dispatch-fn]
   (invoke-api "history_entries_summary" {:db-key db-key :entry-uuid entry-uuid} dispatch-fn))

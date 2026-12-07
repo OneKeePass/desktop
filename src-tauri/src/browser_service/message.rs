@@ -3,6 +3,8 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use onekeepass_core::db_service::browser_extension::BrowserEntryListKind;
+
 use crate::app_state;
 
 use crate::browser_service::{
@@ -10,6 +12,16 @@ use crate::browser_service::{
     key_share::{BrowserServiceTx, SessionStore},
     native_messaging_config, passkey_db, verifier, SUPPORTED_BROWSERS,
 };
+
+// What the extension fills from a selected entry. A login fill never carries the 2FA
+// code and a code fill never carries the password
+#[derive(Clone, Copy, Default, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SelectedEntryFillKind {
+    #[default]
+    Login,
+    Otp,
+}
 
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(tag = "action")]
@@ -34,6 +46,10 @@ pub enum Request {
         association_id: String,
         request_id: String,
         form_url: String,
+        // "login" (password list) or "otp" (2FA code list). Older extensions do not
+        // send it and get the password list
+        #[serde(default)]
+        list_kind: BrowserEntryListKind,
     },
 
     // This is a request to get an entry details for user selected entry from the previous matched entries
@@ -42,6 +58,10 @@ pub enum Request {
         request_id: String,
         db_key: String,
         entry_uuid: Uuid,
+        // "login" (username and password) or "otp" (the current 2FA code only). Older
+        // extensions do not send it and get the login fill
+        #[serde(default)]
+        fill_kind: SelectedEntryFillKind,
     },
 
     GetCustomIcon {
@@ -261,9 +281,15 @@ impl Request {
                 ref association_id,
                 ref request_id,
                 ref form_url,
+                list_kind,
             }) => {
-                Self::matched_entries_of_enabled_databases(association_id, form_url, request_id)
-                    .await;
+                Self::matched_entries_of_enabled_databases(
+                    association_id,
+                    form_url,
+                    list_kind,
+                    request_id,
+                )
+                .await;
             }
 
             Ok(Request::SelectedEntry {
@@ -271,8 +297,10 @@ impl Request {
                 ref request_id,
                 ref db_key,
                 ref entry_uuid,
+                fill_kind,
             }) => {
-                Self::entry_details_by_id(association_id, db_key, entry_uuid, request_id).await;
+                Self::entry_details_by_id(association_id, db_key, entry_uuid, fill_kind, request_id)
+                    .await;
             }
 
             Ok(Request::GetCustomIcon {
@@ -574,10 +602,11 @@ impl Request {
     async fn matched_entries_of_enabled_databases(
         association_id: &str,
         input_url: &str,
+        list_kind: BrowserEntryListKind,
         request_id: &str,
     ) {
         let matched_entries = check_field_len("form_url", input_url, 2048)
-            .and_then(|_| db_calls::find_matching_in_enabled_db_entries(input_url))
+            .and_then(|_| db_calls::find_matching_in_enabled_db_entries(input_url, list_kind))
             .and_then(|ref s| Ok(serde_json::to_string_pretty(s)?));
 
         let resp = match matched_entries {
@@ -625,8 +654,8 @@ impl Request {
             },
             Err(e) => ResponseResult::from_error(
                 ResponseActionName::GetCustomIcon,
-                &format!("{}", e),
                 request_id,
+                &format!("{}", e),
             ),
         };
 
@@ -906,11 +935,15 @@ impl Request {
         association_id: &str,
         db_key: &str,
         entry_uuid: &Uuid,
+        fill_kind: SelectedEntryFillKind,
         request_id: &str,
     ) {
-        let json_converted_result = db_calls::validate_db_key(db_key)
-            .and_then(|_| db_calls::entry_details_by_id(db_key, entry_uuid))
-            .and_then(|ref s| Ok(serde_json::to_string_pretty(s)?));
+        let json_converted_result = db_calls::validate_db_key(db_key).and_then(|_| match fill_kind {
+            SelectedEntryFillKind::Login => db_calls::entry_details_by_id(db_key, entry_uuid)
+                .and_then(|ref s| Ok(serde_json::to_string_pretty(s)?)),
+            SelectedEntryFillKind::Otp => db_calls::entry_current_otp(db_key, entry_uuid)
+                .and_then(|ref s| Ok(serde_json::to_string_pretty(s)?)),
+        });
 
         let resp = match json_converted_result {
             Ok(ref json_converted) => {
@@ -1076,7 +1109,7 @@ impl ResponseActionName {
     }
 
     fn from_error(self, error: onekeepass_core::error::Error, request_id: &str) -> ResponseResult {
-        ResponseResult::from_error(self, &format!("{}", error,), request_id)
+        ResponseResult::from_error(self, request_id, &format!("{}", error,))
     }
 }
 
@@ -1113,7 +1146,7 @@ impl ResponseResult {
         }
     }
 
-    fn from_error(action: ResponseActionName, error: &str, request_id: &str) -> Self {
+    fn from_error(action: ResponseActionName, request_id: &str, error: &str) -> Self {
         ResponseResult {
             ok: None,
             error: Some(ErrorInfo {
@@ -1160,6 +1193,7 @@ mod tests {
                 #[allow(unused)]
                 ref request_id,
                 ref form_url,
+                ..
             }) => {
                 println!("Parsed correctly {}, {}", association_id, form_url);
             }
@@ -1173,6 +1207,52 @@ mod tests {
                     e, &input_message
                 );
             }
+        }
+    }
+
+    // Requests from extensions released before the 2FA code fill carry no list_kind or
+    // fill_kind and must keep their old meaning
+    #[test]
+    fn requests_without_list_or_fill_kind_parse_as_login() {
+        use super::SelectedEntryFillKind;
+        use onekeepass_core::db_service::browser_extension::BrowserEntryListKind;
+
+        let json = r#"{"action":"EnabledDatabaseMatchedEntryList","association_id":"Firefox","request_id":"r1","form_url":"https://example.com/"}"#;
+        match serde_json::from_str(json).unwrap() {
+            Request::EnabledDatabaseMatchedEntryList { list_kind, .. } => {
+                assert_eq!(list_kind, BrowserEntryListKind::Login)
+            }
+            other => panic!("Unexpected variant: {:?}", other),
+        }
+
+        let json = r#"{"action":"SelectedEntry","association_id":"Firefox","request_id":"r2","db_key":"/tmp/a.kdbx","entry_uuid":"5f2b7b0e-6a4c-4f0e-9a43-1d1c3a8c9b10"}"#;
+        match serde_json::from_str(json).unwrap() {
+            Request::SelectedEntry { fill_kind, .. } => {
+                assert_eq!(fill_kind, SelectedEntryFillKind::Login)
+            }
+            other => panic!("Unexpected variant: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn requests_with_otp_kind_parse() {
+        use super::SelectedEntryFillKind;
+        use onekeepass_core::db_service::browser_extension::BrowserEntryListKind;
+
+        let json = r#"{"action":"EnabledDatabaseMatchedEntryList","association_id":"Firefox","request_id":"r1","form_url":"https://example.com/","list_kind":"otp"}"#;
+        match serde_json::from_str(json).unwrap() {
+            Request::EnabledDatabaseMatchedEntryList { list_kind, .. } => {
+                assert_eq!(list_kind, BrowserEntryListKind::Otp)
+            }
+            other => panic!("Unexpected variant: {:?}", other),
+        }
+
+        let json = r#"{"action":"SelectedEntry","association_id":"Firefox","request_id":"r2","db_key":"/tmp/a.kdbx","entry_uuid":"5f2b7b0e-6a4c-4f0e-9a43-1d1c3a8c9b10","fill_kind":"otp"}"#;
+        match serde_json::from_str(json).unwrap() {
+            Request::SelectedEntry { fill_kind, .. } => {
+                assert_eq!(fill_kind, SelectedEntryFillKind::Otp)
+            }
+            other => panic!("Unexpected variant: {:?}", other),
         }
     }
 

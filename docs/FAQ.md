@@ -417,6 +417,37 @@ The Flatpak runs in a sandbox, so a few things work differently from the deb, rp
 - **Locking on suspend** is not available, because the sandbox has no permission to watch for the system going to sleep
 - **Updates** come from Flathub, through your software center or `flatpak update`. **Help -> Check for Updates** shows that the installation is updated by its package manager
 
+## How do I install OneKeePass on NixOS?
+
+There is no Nix package or flake for OneKeePass. NixOS users can use either of these instead:
+
+**Flathub (recommended).** Enable Flatpak in your NixOS configuration, then install OneKeePass from Flathub as described in [Is OneKeePass available on Flathub?](#is-onekeepass-available-on-flathub)
+
+```nix
+services.flatpak.enable = true;
+```
+
+```
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install flathub com.onekeepass.OneKeePass
+```
+
+**AppImage.** NixOS does not have the usual system library locations, so the AppImage from the [releases](https://github.com/OneKeePass/desktop/releases) page has to be started with `appimage-run`. Users have reported that it also needs `libgpg-error` and `libcom_err` (from `e2fsprogs`). These can be added in your NixOS configuration:
+
+```nix
+programs.appimage = {
+  enable = true;
+  binfmt = true;
+  package = pkgs.appimage-run.override {
+    extraPkgs = pkgs: [ pkgs.libgpg-error pkgs.e2fsprogs ];
+  };
+};
+```
+
+Then start it with `appimage-run OneKeePass_x.y.z_amd64.AppImage`. With `binfmt = true` you can also run the AppImage directly after making it executable.
+
+Use the AppImage if you need a feature the Flatpak does not have, such as the SSH agent.
+
 ## How do I check for new versions of OneKeePass?
 
 OneKeePass automatically checks for new releases at startup. If a new version is available, a notification appears. You can also check manually at any time using **Help -> Check for Updates**.
