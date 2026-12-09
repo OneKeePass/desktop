@@ -90,7 +90,7 @@
   </recommends>
 
   <releases>
-    <release version="0.28.0" date="2026-12-07">
+    <release version="0.28.0" date="2026-12-09">
       <url type="details">https://github.com/OneKeePass/desktop/releases/tag/v0.28.0</url>
       <description>
         <ul>
