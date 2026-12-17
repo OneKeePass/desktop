@@ -129,6 +129,8 @@ fn main() {
             commands::browser_ext_pick_install_dir,
             commands::browser_ext_manifest_statuses,
             commands::browser_ext_use_user_permission,
+            commands::safari_extension_state,
+            commands::safari_extension_show_settings,
             #[cfg(not(feature = "mas-build"))]
             commands::check_for_updates,
             commands::clear_csv_data_cache,

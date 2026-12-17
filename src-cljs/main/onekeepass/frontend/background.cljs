@@ -768,6 +768,13 @@
 (defn browser-ext-manifest-statuses [dispatch-fn]
   (invoke-api "browser_ext_manifest_statuses" {} dispatch-fn))
 
+;; Returns "not-installed", "disabled" or "enabled" (macOS only; others get "not-installed")
+(defn safari-extension-state [dispatch-fn]
+  (invoke-api "safari_extension_state" {} dispatch-fn))
+
+(defn safari-extension-show-settings [dispatch-fn]
+  (invoke-api "safari_extension_show_settings" {} dispatch-fn))
+
 ;; ---- SSH agent ----
 
 ;; All three return the AgentStatus map {running, socket-path, key-count, error}

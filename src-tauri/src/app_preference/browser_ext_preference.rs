@@ -6,8 +6,8 @@ use onekeepass_core::db_service::browser_extension::UrlMatchRule;
 use onekeepass_core::error::{self, Result};
 
 use crate::browser_service::{
-    self, start_proxy_handler, BraveNativeMessagingConfig, ChromeNativeMessagingConfig,
-    FirefoxNativeMessagingConfig, BRAVE, CHROME, FIREFOX,
+    self, safari, start_proxy_handler, BraveNativeMessagingConfig, ChromeNativeMessagingConfig,
+    FirefoxNativeMessagingConfig, BRAVE, CHROME, FIREFOX, SAFARI,
 };
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -101,11 +101,17 @@ impl BrowserExtSupport {
         if confirmed {
             // We need to this browser id so that we do not ask for the user permission again
             self.user_confirmed_browsers.insert(browser_id.to_string());
-            browser_service::run_verifier(true);
         } else {
             // User has rejected the connection
             self.user_confirmed_browsers.remove(&browser_id.to_string());
-            browser_service::run_verifier(false);
+        }
+
+        // Safari has no request waiting for the answer (see safari.rs), and running the
+        // stored verifier here would answer a waiting Chrome/Firefox request instead
+        if browser_id == SAFARI {
+            safari::user_answered(confirmed);
+        } else {
+            browser_service::run_verifier(confirmed);
         }
     }
 
@@ -227,6 +233,10 @@ impl BrowserExtSupport {
                         }
                     }
                     Ok(())
+                })
+                .and_then(|_| {
+                    self.safari_ext_add_or_remove(&allowed_browsers, &other.allowed_browsers);
+                    Ok(())
                 });
 
             if r.is_ok() {
@@ -250,6 +260,8 @@ impl BrowserExtSupport {
             // the next enable re-prompts via NSOpenPanel (fresh grant).
             crate::mas::bookmarks::clear_browser_dirs();
 
+            safari::stop_safari_listener();
+
             Ok(())
         };
 
@@ -268,6 +280,31 @@ impl BrowserExtSupport {
             // to browser specific location
             // TODO: Ensure that the config files are copied if required for all enabled browsers
             start_proxy_handler();
+
+            if self.allowed_browsers.contains(&SAFARI.to_string()) {
+                safari::start_safari_listener();
+            }
+        }
+    }
+
+    // Safari has no manifest to write. Turning it on starts the app's Safari socket,
+    // turning it off stops the socket and ends the Safari sessions
+    fn safari_ext_add_or_remove(
+        &mut self,
+        existing_allowed_browsers: &Vec<String>,
+        new_allowed_browsers: &Vec<String>,
+    ) {
+        let safari = SAFARI.to_string();
+        let was_on = existing_allowed_browsers.contains(&safari);
+        let is_on = new_allowed_browsers.contains(&safari);
+
+        if !was_on && is_on {
+            log::debug!("Starting the Safari listener");
+            safari::start_safari_listener();
+        } else if was_on && !is_on {
+            log::debug!("Stopping the Safari listener");
+            self.user_confirmed_browsers.remove(SAFARI);
+            safari::stop_safari_listener();
         }
     }
 

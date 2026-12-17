@@ -1,14 +1,14 @@
 use std::sync::Arc;
 
 use futures_util::StreamExt as _;
-use tipsy::{Connection, Endpoint, OnConflict, ServerId};
+use tipsy::{Endpoint, OnConflict, ServerId};
 use tokio::{
-    io::{split, AsyncReadExt, AsyncWriteExt, ReadHalf, WriteHalf},
+    io::{split, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadHalf, WriteHalf},
     sync::mpsc,
 };
 
 use crate::browser_service::{
-    key_share::{BrowserServiceRx, BrowserServiceTx},
+    key_share::{BrowserServiceRx, BrowserServiceTx, ClientConnection, ConnectionKind},
     message::Request,
 };
 use crate::sandbox;
@@ -29,15 +29,20 @@ const BUFFER_SIZE: usize = 1024 * 1024;
 // before users actually trip the browser-side limit.
 const SIZE_WARN_BYTES: usize = 800 * 1024;
 
-async fn read_framed_message(
-    reader: &mut ReadHalf<Connection>,
-) -> std::io::Result<Vec<u8>> {
+// Returns None when the other side closed the connection between messages
+async fn read_framed_message<S: AsyncRead>(
+    reader: &mut ReadHalf<S>,
+) -> std::io::Result<Option<Vec<u8>>> {
     let mut length_bytes = [0u8; 4];
-    reader.read_exact(&mut length_bytes).await?;
+    match reader.read_exact(&mut length_bytes).await {
+        Ok(_) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(None),
+        Err(e) => return Err(e),
+    }
 
     let message_length = u32::from_ne_bytes(length_bytes) as usize;
     if message_length == 0 {
-        return Ok(Vec::new());
+        return Ok(None);
     }
     if message_length > BUFFER_SIZE {
         return Err(std::io::Error::new(
@@ -48,22 +53,23 @@ async fn read_framed_message(
 
     let mut message_bytes = vec![0u8; message_length];
     reader.read_exact(&mut message_bytes).await?;
-    Ok(message_bytes)
+    Ok(Some(message_bytes))
 }
 
-// Reads the bytes from the proxy app and sends to the request handler (Request::handle_input_message).
-// The request handler after processing sends the response to a channel 'sender'
-fn handle_input(mut reader: ReadHalf<Connection>, sender: Arc<BrowserServiceTx>) {
+// Reads the bytes from the connection and sends them to the request handler (Request::handle_input_message).
+// The request handler after processing sends the response to the connection's channel
+fn handle_input<S: AsyncRead + Send + 'static>(mut reader: ReadHalf<S>, client: ClientConnection) {
     tauri::async_runtime::spawn(async move {
         loop {
             match read_framed_message(&mut reader).await {
-                Ok(body) if body.is_empty() => {
-                    log::info!("Proxy connection closed (zero-length read)");
+                Ok(None) => {
+                    // The Safari extension handler closes after each reply, so this is routine there
+                    log::debug!("{:?} connection closed", client.kind);
                     break;
                 }
-                Ok(body) => match String::from_utf8(body) {
+                Ok(Some(body)) => match String::from_utf8(body) {
                     Ok(input_message) => {
-                        Request::handle_input_message(input_message, sender.clone()).await;
+                        Request::handle_input_message(input_message, client.clone()).await;
                     }
                     Err(e) => {
                         log::error!("Converting message bytes to string error {}", &e);
@@ -78,8 +84,8 @@ fn handle_input(mut reader: ReadHalf<Connection>, sender: Arc<BrowserServiceTx>)
     });
 }
 
-async fn write_framed_message(
-    writer: &mut WriteHalf<Connection>,
+async fn write_framed_message<S: AsyncWrite>(
+    writer: &mut WriteHalf<S>,
     message: &str,
 ) -> std::io::Result<()> {
     let message_bytes = message.as_bytes();
@@ -89,24 +95,15 @@ async fn write_framed_message(
     writer.flush().await
 }
 
-// Receives the request handler's reponse (see Request.handle_input_message) from the channel 'channel_receiver' and then
-// writes that response to the proxy app connection writer 'proxy_connection_writer'
-fn handle_output(
+// Receives the request handler's responses (see Request.handle_input_message) from 'channel_receiver' and
+// writes them to the connection. Ends when every sender of the channel is gone, that is when the
+// reading side has ended and no request of this connection is still being handled
+fn handle_output<S: AsyncWrite + Send + 'static>(
     mut channel_receiver: BrowserServiceRx,
-    proxy_connection_writer: Arc<tokio::sync::Mutex<WriteHalf<Connection>>>,
+    mut writer: WriteHalf<S>,
 ) {
-    // log::debug!("handle_output is called  before spawn");
-
-    let writer = proxy_connection_writer.clone();
-
     tauri::async_runtime::spawn(async move {
-        // log::debug!("In handle_output after spawn before loop");
-
-        // TODO:
-        // Need to break this loop when connection to the proxy is no more available and remove session data
         while let Some(message) = channel_receiver.recv().await {
-            // log::debug!(" Received message {}", &message);
-
             let message_byte_len = message.as_bytes().len();
             if message_byte_len > SIZE_WARN_BYTES {
                 log::warn!(
@@ -115,15 +112,32 @@ fn handle_output(
                 );
             }
 
-            let mut writer_guard = writer.lock().await;
-
-            if let Err(e) = write_framed_message(&mut writer_guard, &message).await {
-                log::error!("Error in writing to the proxy connection: {}", &e);
+            if let Err(e) = write_framed_message(&mut writer, &message).await {
+                log::error!("Error in writing to the extension connection: {}", &e);
                 log::info!("Breaking the writing loop");
                 break;
             }
         }
     });
+}
+
+// Starts the reading and writing tasks of one accepted connection, from the
+// onekeepass-proxy or from the Safari extension handler
+pub(crate) fn serve_connection<S>(stream: S, kind: ConnectionKind)
+where
+    S: AsyncRead + AsyncWrite + Send + 'static,
+{
+    let (reader, writer) = split(stream);
+
+    // Requests of this connection put their replies here; the output task writes them out
+    let (tx, rx): (BrowserServiceTx, BrowserServiceRx) = mpsc::channel(32);
+    let client = ClientConnection {
+        sender: Arc::new(tx),
+        kind,
+    };
+
+    handle_input(reader, client);
+    handle_output(rx, writer);
 }
 
 static ENDPOINT_SERVER_RUNNING: std::sync::OnceLock<std::sync::Mutex<bool>> =
@@ -200,36 +214,13 @@ async fn run_server(path: String) {
     while let Some(result) = incoming.next().await {
         log::info!("Incoming connections is made to native message proxy of a browser");
 
-        // Handles one browser's ext proxy conenction
+        // Handles one browser's ext proxy connection
         match result {
             Ok(stream_to_browser_native_app) => {
-                // log::debug!("Connection is estabilished");
-
-                // We get the separated proxy reader and writer
-                let (reader_from_browser_native_app, writer_to_browser_native_app) =
-                    split(stream_to_browser_native_app);
-
-                // Create the channel that is used for communication between
-                // request handling task () and response sending task
-                let (tx, rx): (BrowserServiceTx, BrowserServiceRx) = mpsc::channel(32);
-
-                // Sending (message producing) side is shared in many async fns
-                let channel_sender = Arc::new(tx);
-
-                // Need to wrap the channel writer in Arc so that it can be moved to writing task's loop (see handle_output)
-                let shared_writer = Arc::new(tokio::sync::Mutex::new(writer_to_browser_native_app));
-
-                // Reads incoming message
-                handle_input(reader_from_browser_native_app, channel_sender);
-
-                // Handles the writing of final received message in 'rx' to native message proxy
-                handle_output(rx, shared_writer);
-
-                log::debug!("Created both read_loop and write_loop");
+                serve_connection(stream_to_browser_native_app, ConnectionKind::Proxy);
             }
 
             Err(e) => {
-                // unreachable!("ideally")
                 log::error!("Error in making incoming connection {}", &e);
             }
         }

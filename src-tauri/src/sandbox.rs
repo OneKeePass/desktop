@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
-// App Group identifier shared between OneKeePass.app and onekeepass-proxy
-// in the Mac App Store build. Must also be registered for both bundle IDs
-// in the Apple Developer Portal and listed in their entitlements.
-#[cfg(all(target_os = "macos", feature = "mas-build"))]
+// App Group identifier shared between OneKeePass.app, onekeepass-proxy (Mac App
+// Store build) and the Safari extension (every macOS build). Must also be registered
+// for the bundle IDs in the Apple Developer Portal and listed in their entitlements.
+#[cfg(target_os = "macos")]
 pub const APP_GROUP_ID: &str = "group.com.onekeepass.desktop";
 
 // True when running inside macOS App Sandbox. Detection is via launchd's
@@ -69,6 +69,18 @@ pub fn group_container_path() -> Option<PathBuf> {
 #[cfg(not(target_os = "macos"))]
 pub fn group_container_path() -> Option<PathBuf> {
     None
+}
+
+// Folder of the Safari extension's socket: the App Group container, on every macOS
+// build. Kept apart from group_container_path(), which must stay None outside the
+// MAS build because bookmarks, log folders and the ssh-agent socket follow it.
+// A non-sandboxed build may touch this folder without a prompt only when it embeds
+// a provisioning profile that lists the group, so call this only once the user
+// has turned on Safari.
+#[cfg(target_os = "macos")]
+pub(crate) fn safari_ipc_dir() -> Option<PathBuf> {
+    let home = real_home_dir()?;
+    Some(home.join("Library/Group Containers").join(APP_GROUP_ID))
 }
 
 // Standard directory where the native-messaging manifest for `browser_id`

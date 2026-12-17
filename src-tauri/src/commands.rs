@@ -336,6 +336,41 @@ pub(crate) async fn browser_ext_manifest_statuses()
     Ok(browser_service::native_messaging_manifest_statuses()?)
 }
 
+// What Safari reports about the OneKeePass Safari extension: "not-installed",
+// "disabled" or "enabled". Off macOS there is no Safari and it is always "not-installed"
+#[tauri::command]
+pub(crate) async fn safari_extension_state() -> Result<String> {
+    #[cfg(target_os = "macos")]
+    {
+        // Waits on Safari, so it runs on a blocking thread
+        let state = tauri::async_runtime::spawn_blocking(browser_service::safari::extension_state)
+            .await
+            .unwrap_or("not-installed");
+        Ok(state.to_string())
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        Ok("not-installed".to_string())
+    }
+}
+
+// Opens Safari's Extensions settings at the OneKeePass extension
+#[tauri::command]
+pub(crate) async fn safari_extension_show_settings() -> Result<()> {
+    #[cfg(target_os = "macos")]
+    {
+        let shown =
+            tauri::async_runtime::spawn_blocking(browser_service::safari::show_extension_settings)
+                .await
+                .unwrap_or(false);
+        if !shown {
+            return Err("Safari could not open the extension settings".to_string());
+        }
+    }
+    Ok(())
+}
+
 //clear_recent_files
 #[tauri::command]
 pub(crate) async fn clear_recent_files(app_state: State<'_, app_state::AppState>) -> Result<()> {

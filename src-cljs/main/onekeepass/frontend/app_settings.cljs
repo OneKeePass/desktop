@@ -443,6 +443,7 @@
 (def ^:private FIREFOX "Firefox")
 (def ^:private CHROME "Chrome")
 (def ^:private BRAVE "Brave")
+(def ^:private SAFARI "Safari")
 (def ^:private CHROME_AND_BRAVE [CHROME BRAVE])
 ;; (def ^:private EDGE "Edge")
 
@@ -575,11 +576,35 @@
                        :sx {:font-size "0.82rem"}}
             (str browser-id ": " (manifest-status-text status))])]]])))
 
+;; Safari has no manifest. Whether it works depends on the extension being turned on
+;; in Safari itself, so that is shown with a way to get there
+(defn- safari-extension-status [safari-state]
+  (let [enabled? (= safari-state "enabled")]
+    [mui-stack {:spacing 2 :sx {:alignItems "center"}}
+     [mui-box {:sx {:width "80%"}}
+      [mui-alert {:severity (if enabled? "success" "info")
+                  :variant "outlined"
+                  :sx {:font-size "0.82rem" :mt 2}
+                  :action (r/as-element
+                           [mui-button {:size "small"
+                                        :on-click app-settings-events/safari-open-extension-settings}
+                            (t/lstr-bl "openSafariSettings")])}
+       (if enabled?
+         (t/lstr-l "safariExtensionEnabled")
+         (t/lstr-l "safariExtensionDisabled"))]]]))
+
 (defn supported-browsers [dialog-data]
   (let [browser-ext-support (get-in dialog-data [:preference-data :browser-ext-support])
         {:keys [allowed-browsers reconnect-browsers extension-use-enabled]} browser-ext-support
         manifest-statuses @(app-settings-events/browser-manifest-statuses)
         chromium-shared? (some #(= @(ce/os-name) %) [const/MACOS const/WINDOWS])
+        safari-state @(app-settings-events/safari-extension-state)
+        safari-on? (named-browser-enabled? SAFARI allowed-browsers)
+        ;; Only builds that bundle the Safari extension offer it; one already turned on
+        ;; stays visible so that it can be turned off
+        safari-offered? (and (= @(ce/os-name) const/MACOS)
+                             (or safari-on?
+                                 (and (some? safari-state) (not= safari-state "not-installed"))))
         browser-checkbox (fn [browser-name]
                            (let [status (manifest-status-for browser-name manifest-statuses)]
                              [mui-form-control-label
@@ -637,9 +662,14 @@
           [browser-group-checkbox CHROME_AND_BRAVE "Chrome and Brave"]
           [:<>
            [browser-checkbox CHROME]
-           [browser-checkbox BRAVE]])]]]
+           [browser-checkbox BRAVE]])
+        (when safari-offered?
+          [browser-checkbox SAFARI])]]]
 
-     [browser-manifest-statuses]]))
+     [browser-manifest-statuses]
+
+     (when (and safari-offered? safari-on? extension-use-enabled)
+       [safari-extension-status safari-state])]))
 
 
 (defn app-settings-dialog [{:keys [dialog-show
