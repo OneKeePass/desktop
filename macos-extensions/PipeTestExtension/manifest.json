@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "OneKeePass (pipe test)",
+  "description": "Development stand-in for the OneKeePass Safari extension. Tests the path from Safari to the desktop app.",
+  "version": "0.1.0",
+  "icons": {
+    "48": "icons/onekeepass_48x48.png",
+    "96": "icons/onekeepass_96x96.png",
+    "128": "icons/onekeepass_128x128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "OneKeePass pipe test",
+    "default_icon": {
+      "16": "icons/onekeepass_16x16.png",
+      "32": "icons/onekeepass_32x32.png",
+      "64": "icons/onekeepass_64x64.png"
+    }
+  },
+  "permissions": ["nativeMessaging"],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

@@ -98,14 +98,16 @@ async fn write_framed_message<S: AsyncWrite>(
 // Receives the request handler's responses (see Request.handle_input_message) from 'channel_receiver' and
 // writes them to the connection. Ends when every sender of the channel is gone, that is when the
 // reading side has ended and no request of this connection is still being handled
+// 'warn_on_size' is false for Safari, which has no such message size limit
 fn handle_output<S: AsyncWrite + Send + 'static>(
     mut channel_receiver: BrowserServiceRx,
     mut writer: WriteHalf<S>,
+    warn_on_size: bool,
 ) {
     tauri::async_runtime::spawn(async move {
         while let Some(message) = channel_receiver.recv().await {
             let message_byte_len = message.as_bytes().len();
-            if message_byte_len > SIZE_WARN_BYTES {
+            if warn_on_size && message_byte_len > SIZE_WARN_BYTES {
                 log::warn!(
                     "Outbound browser-extension response is {} bytes - approaching native-messaging 1 MB cap",
                     message_byte_len
@@ -131,13 +133,14 @@ where
 
     // Requests of this connection put their replies here; the output task writes them out
     let (tx, rx): (BrowserServiceTx, BrowserServiceRx) = mpsc::channel(32);
+    let warn_on_size = matches!(kind, ConnectionKind::Proxy);
     let client = ClientConnection {
         sender: Arc::new(tx),
         kind,
     };
 
     handle_input(reader, client);
-    handle_output(rx, writer);
+    handle_output(rx, writer, warn_on_size);
 }
 
 static ENDPOINT_SERVER_RUNNING: std::sync::OnceLock<std::sync::Mutex<bool>> =

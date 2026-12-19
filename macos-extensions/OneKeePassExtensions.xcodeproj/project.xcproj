@@ -1,0 +1,125 @@
+{
+  "default-configuration": "Release",
+  "configurations": [
+    "Debug",
+    "Release",
+  ],
+  "localizations": {
+    "development": "en",
+    "supported": [
+      "Base",
+    ],
+  },
+  "files": [
+    {
+      "kind": "group",
+      "path": "SafariExtension",
+      "children": [
+        { "path": "SafariWebExtensionHandler.swift", "target-membership": [ "OneKeePass Safari Extension/compile-sources" ] },
+        { "path": "SocketPipe.swift", "target-membership": [ "OneKeePass Safari Extension/compile-sources" ] },
+        { "path": "Info.plist" },
+        { "path": "SafariExtension.entitlements" },
+      ],
+    }, {
+      "kind": "group",
+      "path": "DevHost",
+      "children": [
+        { "path": "main.swift", "target-membership": [ "OneKeePass Safari Dev Host/compile-sources" ] },
+        { "path": "Info.plist" },
+      ],
+    }, {
+      "kind": "group",
+      "name": "Products",
+      "children": [
+        { "path": "<PRODUCTS>/OneKeePass Safari Extension.appex", "id": "0E5AFA1E0000000000000001", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "OneKeePass Safari Dev Host/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/OneKeePass Safari Dev Host.app", "id": "0E5AFA1E0000000000000002", "type": "wrapper.application", "index": false },
+      ],
+    },
+  ],
+  "targets": [
+    {
+      "name": "OneKeePass Safari Extension",
+      "id": "0E5AFA1E0000000000000003",
+      "product": "Products/OneKeePass Safari Extension.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "SafariExtension/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "OneKeePass",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@executable_path/../../../../Frameworks",
+        ],
+        "OTHER_LDFLAGS": [
+          "-framework",
+          "SafariServices",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.onekeepass.safari-extension",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "OneKeePass Safari Dev Host",
+      "id": "0E5AFA1E0000000000000004",
+      "product": "Products/OneKeePass Safari Dev Host.app",
+      "product-type": "application",
+      "dependencies": [
+        "OneKeePass Safari Extension",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
+      ],
+      "build-settings": {
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "DevHost/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "OneKeePass Safari Dev Host",
+        "INFOPLIST_KEY_NSPrincipalClass": "NSApplication",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+        ],
+        "OTHER_LDFLAGS": [
+          "-framework",
+          "SafariServices",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.onekeepass",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+      },
+    },
+  ],
+  "build-settings": {
+    "ALWAYS_SEARCH_USER_PATHS": "NO",
+    "CLANG_ENABLE_MODULES": "YES",
+    "CLANG_ENABLE_OBJC_ARC": "YES",
+    "CODE_SIGNING_ALLOWED": "NO",
+    "COPY_PHASE_STRIP": "NO",
+    "CURRENT_PROJECT_VERSION": "1",
+    "DEBUG_INFORMATION_FORMAT": "dwarf",
+    "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
+    "GCC_OPTIMIZATION_LEVEL[config=Debug]": "0",
+    "MACOSX_DEPLOYMENT_TARGET": "12.0",
+    "MARKETING_VERSION": "0.1.0",
+    "OKP_APP_GROUP": "group.com.onekeepass.desktop",
+    "OKP_SAFARI_SOCKET_NAME[config=Debug]": "okp_safari_ipc_dev.sock",
+    "OKP_SAFARI_SOCKET_NAME[config=Release]": "okp_safari_ipc.sock",
+    "SDKROOT": "macosx",
+    "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
+    "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
+    "SWIFT_VERSION": "5.0",
+  },
+  "last-upgrade": "27.2",
+  "last-swift-update": "27.2",
+}
