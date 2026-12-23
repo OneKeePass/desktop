@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Entitlements of the Developer ID (DMG) OneKeePass.app, applied by the release script after the
+  Tauri build, together with the Developer ID provisioning profile that allows them. They give the
+  app the App Group container that holds the Safari extension's socket. The proxy sidecar is signed
+  without entitlements: a bare binary with application-identifier is killed at launch.
+  The MAS build uses entitlements.mas.plist instead.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.onekeepass.desktop</string>
+	</array>
+	<key>com.apple.application-identifier</key>
+	<string>R632HLC6HR.com.onekeepass</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>R632HLC6HR</string>
+</dict>
+</plist>
