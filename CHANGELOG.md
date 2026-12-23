@@ -1,3 +1,13 @@
+### 0.28.1
+
+This release is for macOS only.
+
+#### Changes
+- The OneKeePass browser extension now works in **Safari 18.4 or later**. It comes with the app, so there is nothing else to install. Turn on **Safari** under **Settings → Browser Integration**, then turn on **OneKeePass** in **Safari → Settings → Extensions**
+
+#### Fixed
+- Turning off a browser under **Settings → Browser Integration** now disconnects that browser's extension right away
+
 ### 0.28.0
 
 #### Changes
