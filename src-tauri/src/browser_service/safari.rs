@@ -82,7 +82,7 @@ mod macos {
     use std::path::PathBuf;
     use std::sync::Mutex;
 
-    use swift_rs::{swift, Bool, Int, Int32};
+    use swift_rs::{swift, Bool, Int, Int32, SRString};
     use tauri::async_runtime::JoinHandle;
     use tokio::net::UnixListener;
 
@@ -95,6 +95,7 @@ mod macos {
     swift!(fn safari_extension_peer_is_valid(pid: Int32) -> Bool);
     swift!(fn safari_extension_state() -> Int);
     swift!(fn safari_extension_show_settings() -> Bool);
+    swift!(fn safari_app_group_container_path(group_id: &SRString) -> Option<SRString>);
 
     // The extension handler builds the same path from the same names. The file is
     // <name>.sock, as tipsy names the proxy socket
@@ -110,9 +111,24 @@ mod macos {
     const SUN_PATH_MAX: usize = 104;
 
     static LISTENER_TASK: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
+    // The socket file the listener bound, removed again when it stops
+    static BOUND_SOCKET: Mutex<Option<PathBuf>> = Mutex::new(None);
 
+    // The folder comes from the system (FileManager.containerURL) so that a Developer ID
+    // build, which claims the group through its provisioning profile, is let in without
+    // the "access data from other apps" prompt. The path built by hand is only a
+    // fallback, e.g. for `tauri dev`, which has no profile and is prompted anyway.
+    // Blocking: the system call may wait for that prompt to be answered
     fn socket_path() -> Option<PathBuf> {
-        sandbox::safari_ipc_dir().map(|dir| dir.join(SAFARI_SOCKET_NAME))
+        let group_id = SRString::from(sandbox::APP_GROUP_ID);
+        let dir = match unsafe { safari_app_group_container_path(&group_id) } {
+            Some(path) => Some(PathBuf::from(path.as_str())),
+            None => {
+                log::warn!("The system gave no App Group container; using the built path");
+                sandbox::safari_ipc_dir()
+            }
+        };
+        dir.map(|dir| dir.join(SAFARI_SOCKET_NAME))
     }
 
     // Starts listening for the Safari extension unless already listening.
@@ -135,7 +151,7 @@ mod macos {
 
         if let Some(task) = LISTENER_TASK.lock().unwrap().take() {
             task.abort();
-            if let Some(path) = socket_path() {
+            if let Some(path) = BOUND_SOCKET.lock().unwrap().take() {
                 let _ = std::fs::remove_file(&path);
             }
             log::info!("Safari listener is stopped");
@@ -143,7 +159,11 @@ mod macos {
     }
 
     async fn run_listener() {
-        let Some(path) = socket_path() else {
+        let path = tauri::async_runtime::spawn_blocking(socket_path)
+            .await
+            .ok()
+            .flatten();
+        let Some(path) = path else {
             log::error!("No home folder; the Safari listener is not started");
             return;
         };
@@ -183,6 +203,7 @@ mod macos {
         }
 
         log::info!("Listening for the Safari extension at {:?}", &path);
+        *BOUND_SOCKET.lock().unwrap() = Some(path.clone());
 
         loop {
             match listener.accept().await {

@@ -100,3 +100,20 @@ public func safariExtensionShowSettings() -> Bool {
     }
     return result.value
 }
+
+// The App Group container that holds the Safari socket, as the system reports it.
+// Since macOS 15 a non-sandboxed (Developer ID) app is let into a group container
+// without the "access data from other apps" prompt only when it claims the group in
+// its signature and finds the folder through this API; a path built by hand is
+// prompted at every launch. Returns nil when the system gives no container.
+// May wait for the user to answer that prompt; never call it on the main thread.
+@_cdecl("safari_app_group_container_path")
+public func safariAppGroupContainerPath(groupId: SRString) -> SRString? {
+    guard let url = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: groupId.toString())
+    else {
+        safariLogger.error("No App Group container for \(groupId.toString())")
+        return nil
+    }
+    return SRString(url.path)
+}
