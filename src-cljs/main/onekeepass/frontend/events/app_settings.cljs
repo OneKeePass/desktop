@@ -339,12 +339,14 @@
                            (let [error (:error api-response)]
                              (if (and error (str/starts-with? error "BrowserManifestNeedsUserGrant:"))
                                ;; MAS sandbox: manifest directory needs a one-time NSOpenPanel grant.
-                               ;; Payload format: "BrowserManifestNeedsUserGrant:<browser-id>|||<actual-dir>"
+                               ;; Payload format: "BrowserManifestNeedsUserGrant:<browser-id>|||<actual-dir>|||<start-dir>"
+                               ;; start-dir is empty when actual-dir exists
                                (let [payload  (subs error (count "BrowserManifestNeedsUserGrant:"))
-                                     parts    (str/split payload #"\|\|\|" 2)
+                                     parts    (str/split payload #"\|\|\|" 3)
                                      browser-id (str/trim (first parts))
-                                     actual-dir (some-> (second parts) str/trim not-empty)]
-                                 (dispatch [:browser-integration/needs-user-grant browser-id actual-dir]))
+                                     actual-dir (some-> (second parts) str/trim not-empty)
+                                     start-dir (some-> (nth parts 2 nil) str/trim not-empty)]
+                                 (dispatch [:browser-integration/needs-user-grant browser-id actual-dir start-dir]))
                                (when-not (on-error api-response)
                                  (dispatch [:common/load-app-preference])
                                  (dispatch [:app-settings-dialog-close]))))))))

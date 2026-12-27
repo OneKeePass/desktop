@@ -7,6 +7,7 @@ This release is for macOS only.
 
 #### Fixed
 - Turning off a browser under **Settings → Browser Integration** now disconnects that browser's extension right away
+- Mac App Store version: browser integration can now be turned on when the browser's `NativeMessagingHosts` folder does not exist yet (#99)
 
 ### 0.28.0
 

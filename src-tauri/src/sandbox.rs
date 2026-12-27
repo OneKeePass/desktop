@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 // App Group identifier shared between OneKeePass.app, onekeepass-proxy (Mac App
 // Store build) and the Safari extension (every macOS build). Must also be registered
@@ -102,6 +102,26 @@ pub(crate) fn browser_manifest_dir(browser_id: &str) -> Option<PathBuf> {
     }
 }
 
+// `dir` itself when it exists, otherwise its closest parent that does
+pub(crate) fn nearest_existing_dir(dir: &Path) -> Option<PathBuf> {
+    dir.ancestors().find(|p| p.is_dir()).map(Path::to_path_buf)
+}
+
+// True when `granted` is `dir` or a parent of it, so access to `granted` includes `dir`.
+// Resolved paths are compared as well because either one can go through a symlink.
+pub(crate) fn dir_covers(granted: &Path, dir: &Path) -> bool {
+    if dir.starts_with(granted) {
+        return true;
+    }
+    let Some(existing) = nearest_existing_dir(dir) else {
+        return false;
+    };
+    match (granted.canonicalize(), existing.canonicalize()) {
+        (Ok(granted), Ok(existing)) => existing.starts_with(granted),
+        _ => false,
+    }
+}
+
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn browser_manifest_dir(_browser_id: &str) -> Option<PathBuf> {
     None
@@ -193,4 +213,38 @@ pub(crate) fn flatpak_filesystem_grant_missing(path: &std::path::Path) -> bool {
     }
 
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{dir_covers, nearest_existing_dir};
+    use std::fs;
+
+    #[test]
+    fn verify_browser_dir_grant() {
+        let root = std::env::temp_dir().join(format!("okp-grant-{}", std::process::id()));
+        let support = root.join("Application Support");
+        let target = support.join("Mozilla/NativeMessagingHosts");
+        fs::create_dir_all(support.join("Firefox")).unwrap();
+
+        // The folder is missing: a parent is accepted, a sibling is not
+        assert_eq!(nearest_existing_dir(&target), Some(support.clone()));
+        assert!(dir_covers(&support, &target));
+        assert!(dir_covers(&target, &target));
+        assert!(!dir_covers(&support.join("Firefox"), &target));
+
+        // The folder exists: something inside it is not enough
+        fs::create_dir_all(target.join("inner")).unwrap();
+        assert_eq!(nearest_existing_dir(&target), Some(target.clone()));
+        assert!(!dir_covers(&target.join("inner"), &target));
+
+        #[cfg(unix)]
+        {
+            let link = root.join("link");
+            std::os::unix::fs::symlink(&support, &link).unwrap();
+            assert!(dir_covers(&link, &target));
+        }
+
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

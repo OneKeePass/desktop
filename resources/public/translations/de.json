@@ -382,6 +382,7 @@
             "externalDbChangedTxt2": "Sie haben ungespeicherte Änderungen. Zusammenführen kombiniert beide Änderungssätze; Neu laden verwirft Ihre lokalen Änderungen.",
             "externalDbChangedTxt2Remote": "Sie haben ungespeicherte Änderungen. Zusammenführen kombiniert Ihre Änderungen mit der entfernten Version.",
             "groupDeletePermanent": "Sind Sie sicher, dass Sie diese Gruppe und ihre Untergruppen dauerhaft löschen möchten?",
+            "installGrantMissingDirTxt": "Dieser Ordner existiert noch nicht. Der nächste Dialog wird im unten angegebenen Ordner geöffnet. Klicken Sie dort auf „Öffnen“, ohne einen anderen Ordner auszuwählen, und OneKeePass erstellt den fehlenden Ordner.",
             "installGrantTxt1": "macOS erfordert, dass OneKeePass die ausdrückliche Berechtigung hat, die Browser-Erweiterungs-Manifestdatei zu schreiben. Navigieren Sie im nächsten Dialog zu:",
             "installGrantTxt2": "Klicken Sie auf „Erlauben“, um den Zugriff zu gewähren. Dies ist eine einmalige Aufforderung pro Browser.",
             "mergeFailed": "Zusammenführung fehlgeschlagen",
@@ -707,6 +708,7 @@
         "remoteUpToDate": "Die Remote-Datenbank ist aktuell"
     },
     "snackbarErrorMessages": {
+        "browserManifestWrongDir": "OneKeePass kann diesen Ordner nicht verwenden. Klicken Sie erneut auf „Erlauben“ und wählen Sie den angezeigten Ordner",
         "databaseIsLocked": "Die aktuelle Datenbank ist gesperrt. Entsperren Sie sie zuerst",
         "entryUuidExistsInTarget": "Ein Eintrag mit derselben UUID existiert bereits in der Zieldatenbank. Datenbanken zusammenführen",
         "groupUuidExistsInTarget": "Eine Gruppe mit derselben UUID existiert bereits in der Zieldatenbank. Datenbanken zusammenführen",

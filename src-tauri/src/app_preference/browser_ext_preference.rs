@@ -134,23 +134,18 @@ impl BrowserExtSupport {
 
         let b64 = match crate::mas::bookmarks::load_browser_dir(browser_id) {
             Some(b) => b.clone(),
-            None => {
-                // Sentinel prefix parsed by the cljs bg-update-preference callback to
-                // distinguish this from a generic error and show the folder-picker dialog.
-                // Append the actual (non-~-abbreviated) manifest dir after "|||" so the
-                // cljs explainer dialog can show the real path to the user.
-                let actual_dir = crate::sandbox::browser_manifest_dir(browser_id)
-                    .map(|p| p.to_string_lossy().into_owned())
-                    .unwrap_or_default();
-                return Err(error::Error::UnexpectedError(format!(
-                    "BrowserManifestNeedsUserGrant:{}|||{}",
-                    browser_id, actual_dir
-                )));
-            }
+            None => return Err(needs_user_grant_error(browser_id)),
         };
 
-        let (handle, refreshed) = crate::mas::bookmarks::resolve_and_start(&b64)
-            .map_err(|e| error::Error::UnexpectedError(e.to_string()))?;
+        let (handle, refreshed) = match crate::mas::bookmarks::resolve_and_start(&b64) {
+            Ok(r) => r,
+            Err(e) => {
+                // For example the folder was deleted. Only a new grant can help
+                log::error!("Browser dir bookmark of {} is not usable: {}", browser_id, e);
+                crate::mas::bookmarks::remove_browser_dir(browser_id);
+                return Err(needs_user_grant_error(browser_id));
+            }
+        };
 
         if let Some(new_b64) = refreshed {
             if let Some(path) = crate::sandbox::browser_manifest_dir(browser_id) {
@@ -164,6 +159,20 @@ impl BrowserExtSupport {
 
         let result = op();
         crate::mas::bookmarks::release(handle);
+
+        if let Err(e) = &result {
+            // The bookmark does not give the access needed, for example when a parent of
+            // a missing manifest folder was picked. Dropping it makes the next save ask
+            // again instead of failing the same way every time.
+            log::error!("Browser manifest change failed for {}: {}", browser_id, e);
+            crate::mas::bookmarks::remove_browser_dir(browser_id);
+
+            let dir_missing = crate::sandbox::browser_manifest_dir(browser_id)
+                .is_some_and(|dir| !dir.exists());
+            if dir_missing {
+                return Err(needs_user_grant_error(browser_id));
+            }
+        }
         result
     }
 
@@ -502,4 +511,26 @@ mod tests {
         let written = toml::to_string(&support).unwrap();
         assert!(written.contains("url_match_rule = \"whole_domain\""));
     }
+}
+
+// The prefix is parsed by the cljs bg-update-preference callback to distinguish this from
+// a generic error and show the folder-picker dialog. Fields after it are separated by "|||":
+// the browser id, the real manifest dir, and the folder the picker will open in when the
+// manifest dir does not exist (empty when it does).
+fn needs_user_grant_error(browser_id: &str) -> error::Error {
+    let actual_dir = crate::sandbox::browser_manifest_dir(browser_id);
+    let start_dir = actual_dir
+        .as_deref()
+        .filter(|dir| !dir.exists())
+        .and_then(crate::sandbox::nearest_existing_dir);
+    let to_text = |dir: Option<std::path::PathBuf>| {
+        dir.map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
+    error::Error::UnexpectedError(format!(
+        "BrowserManifestNeedsUserGrant:{}|||{}|||{}",
+        browser_id,
+        to_text(actual_dir.clone()),
+        to_text(start_dir)
+    ))
 }

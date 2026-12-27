@@ -382,6 +382,7 @@
             "externalDbChangedTxt2": "Você tem alterações não salvas. Mesclar combina os dois conjuntos de alterações; Recarregar descarta suas alterações locais.",
             "externalDbChangedTxt2Remote": "Você tem alterações não salvas. Mesclar combina suas alterações com a versão remota.",
             "groupDeletePermanent": "Tem certeza de que deseja excluir permanentemente este grupo e seus itens filhos?",
+            "installGrantMissingDirTxt": "Esta pasta ainda não existe. A próxima caixa de diálogo é aberta na pasta abaixo. Clique em «Abrir» sem escolher outra pasta, e o OneKeePass criará a pasta que falta.",
             "installGrantTxt1": "O macOS exige que o OneKeePass tenha permissão explícita para escrever o arquivo de manifesto da extensão do navegador. Na próxima caixa de diálogo, navegue até:",
             "installGrantTxt2": "Clique em «Permitir» para conceder acesso. Este é um aviso único por navegador.",
             "mergeFailed": "Falha ao mesclar",
@@ -707,6 +708,7 @@
         "remoteUpToDate": "O banco de dados remoto está atualizado"
     },
     "snackbarErrorMessages": {
+        "browserManifestWrongDir": "O OneKeePass não pode usar essa pasta. Clique em «Permitir» novamente e escolha a pasta indicada",
         "databaseIsLocked": "O banco de dados atual está bloqueado. Desbloqueie-o primeiro",
         "entryUuidExistsInTarget": "Já existe uma entrada com o mesmo UUID no banco de dados de destino. Mescle os bancos de dados",
         "groupUuidExistsInTarget": "Já existe um grupo com o mesmo UUID no banco de dados de destino. Mescle os bancos de dados",
