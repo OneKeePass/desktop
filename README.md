@@ -39,8 +39,8 @@ All created database files are encrypted using the best and most secure encrypti
 - Merging of databases
 - CSV file import — exports from Bitwarden, 1Password, LastPass, NordPass, Proton Pass, Dashlane, Safari/iCloud Passwords, Firefox and Chrome/Edge are recognised automatically, and any other CSV file can be mapped by hand
 - Fully offline 
-- Browser extension and integration (alpha version) - [Firefox](https://addons.mozilla.org/en-US/firefox/addon/onekeepass-browser/), [Chrome](https://chromewebstore.google.com/detail/onekeepass-browser/cmdmojmbfcpkloflnjkkdjcflaidangh) and Brave
-- Supports password autofill, passkey registration and passkey authentication - OneKeePass-Browser extension is required
+- Browser extension and integration - [Firefox](https://addons.mozilla.org/en-US/firefox/addon/onekeepass-browser/), [Chrome](https://chromewebstore.google.com/detail/onekeepass-browser/cmdmojmbfcpkloflnjkkdjcflaidangh), Brave and Safari (macOS)
+- Supports password autofill, passkey registration and passkey authentication - OneKeePass-Browser extension is required (included in the macOS app for Safari)
 - Custom icons support — upload icons from a file or fetch from a URL/favicon; assign to entries and groups
 - Direct SFTP and WebDAV remote server support — create or open databases stored on a remote server without any third-party sync tool
 - Remote server credentials stored as **SFTP Connection** or **WebDAV Connection** entries inside the database
@@ -67,7 +67,7 @@ A portable zip (`OneKeePass_<version>_Windows_x64_Portable.zip`) is available on
 
 ### OneKeePass-Browser
 
-Browser extensions are available for [Firefox](https://addons.mozilla.org/en-US/firefox/addon/onekeepass-browser/), [Chrome](https://chromewebstore.google.com/detail/onekeepass-browser/cmdmojmbfcpkloflnjkkdjcflaidangh) and [Brave](https://chromewebstore.google.com/detail/onekeepass-browser/cmdmojmbfcpkloflnjkkdjcflaidangh)  at this time
+Browser extensions are available for [Firefox](https://addons.mozilla.org/en-US/firefox/addon/onekeepass-browser/), [Chrome](https://chromewebstore.google.com/detail/onekeepass-browser/cmdmojmbfcpkloflnjkkdjcflaidangh) and [Brave](https://chromewebstore.google.com/detail/onekeepass-browser/cmdmojmbfcpkloflnjkkdjcflaidangh). For Safari 18.4 or later, the extension comes with the macOS app from release 0.28.1 onwards. See [how to turn it on](./docs/FAQ.md#how-do-i-use-onekeepass-in-safari)
 
 ### Mobile apps
 

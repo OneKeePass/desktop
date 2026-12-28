@@ -251,9 +251,11 @@ Yes, a basic version is supported from OneKeePass 0.17.0 onwards.
 
 You can get the extension for [Firefox](https://addons.mozilla.org/en-US/firefox/addon/onekeepass-browser/) or [Chrome](https://chromewebstore.google.com/detail/onekeepass-browser/cmdmojmbfcpkloflnjkkdjcflaidangh)
 
-After installing the extension in your browser, you also need to enable the browser extension use in OneKeePass's **Application Settings**
+Brave uses the same extension as Chrome. For Safari there is nothing to download, because the extension comes with the macOS app — see [How do I use OneKeePass in Safari?](#how-do-i-use-onekeepass-in-safari)
 
-Application Settings -> Browser Integration -> Enable browser Integration -> Enable Firefox and Chrome
+You also need to enable the browser extension use in OneKeePass's **Application Settings**
+
+Application Settings -> Browser Integration -> Enable browser Integration -> Enable the browsers you use
 
 <details>
 <summary>See the settings screen here</summary>
@@ -262,6 +264,28 @@ Application Settings -> Browser Integration -> Enable browser Integration -> Ena
   <br>
 </h1>
 </details>
+
+## How do I use OneKeePass in Safari?
+
+From release 0.28.1 onwards, the OneKeePass macOS app includes an extension for **Safari 18.4 or later**. It works with both the Mac App Store version and the one from the [releases](https://github.com/OneKeePass/desktop/releases) page.
+
+1. Open the OneKeePass app at least once, so that Safari finds the extension
+2. In OneKeePass, enable **Safari** under **Application Settings -> Browser Integration**
+3. In Safari, open **Safari -> Settings -> Extensions** and turn on **OneKeePass**
+4. Allow the extension on all websites when Safari asks
+5. Click the OneKeePass icon in Safari's toolbar, and approve the connection in the OneKeePass app
+
+Keep only one copy of OneKeePass on your Mac. With both the Mac App Store version and the downloaded version installed, Safari finds the same extension twice and may use the wrong one or turn it off.
+
+See the [extension's user guide](https://github.com/OneKeePass/onekeepass-browser/blob/main/docs/user-guide.md#using-onekeepass-in-safari) for how passkeys work in Safari and how to turn off Safari's own password menu.
+
+## Why does the Mac App Store version ask for access to a folder when I enable a browser?
+
+Firefox, Chrome and Brave find OneKeePass through a small file in a folder called `NativeMessagingHosts`. Firefox has its own, and Brave uses the one of Chrome. An app from the Mac App Store can write there only after you allow it. Click **Allow** in the OneKeePass message, then click **Open** in the folder window without choosing another folder.
+
+From release 0.28.1 onwards, this also works when the browser has not created that folder yet. The window then opens in a parent folder, and OneKeePass creates the missing one after you click **Open**. It keeps access only to the browser's `NativeMessagingHosts` folder.
+
+Safari does not need this step.
 
 ## The browser extension can't connect to OneKeePass on Linux (Flatpak/Snap browser)
 
@@ -336,7 +360,7 @@ If you have two similar databases open, you can merge them together. Use the app
 
 ## Can I use OneKeePass to autofill passwords or use passkeys on websites?
 
-Yes, password autofill, passkey registration and passkey authentication are supported. You need to install the OneKeePass-Browser extension in a supported browser ([Firefox](https://addons.mozilla.org/en-US/firefox/addon/onekeepass-browser/) or [Chrome](https://chromewebstore.google.com/detail/onekeepass-browser/cmdmojmbfcpkloflnjkkdjcflaidangh)) and enable browser integration in Application Settings.
+Yes, password autofill, passkey registration and passkey authentication are supported. You need to install the OneKeePass-Browser extension in a supported browser ([Firefox](https://addons.mozilla.org/en-US/firefox/addon/onekeepass-browser/) or [Chrome](https://chromewebstore.google.com/detail/onekeepass-browser/cmdmojmbfcpkloflnjkkdjcflaidangh)) and enable browser integration in Application Settings. In Safari on macOS the extension comes with the app — see [How do I use OneKeePass in Safari?](#how-do-i-use-onekeepass-in-safari)
 
 **Password Autofill:** The extension detects login forms and can fill your saved credentials from any open database.
 
@@ -346,7 +370,7 @@ Yes, password autofill, passkey registration and passkey authentication are supp
 
 Passkey entries are stored in standard KDBX4 format, compatible with other KeePass-based password managers.
 
-The browser extension is supported in Firefox, Chrome, and Brave.
+The browser extension is supported in Firefox, Chrome, Brave, and Safari (macOS only, from release 0.28.1 onwards).
 
 ## How do I use custom icons for entries and groups?
 
