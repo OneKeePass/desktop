@@ -32,7 +32,9 @@ Locking is not only about hiding the screen. From release 0.25.0 onwards, lockin
 - A locked database is not reachable by the browser extension — password autofill, passkey registration and passkey authentication only see databases that are unlocked
 - A locked database cannot be saved. If it has unsaved changes, OneKeePass tells you so and asks you to unlock it first, or to close/quit without saving those changes
 
-You can lock a database from the toolbar, from the **Database -> Lock Database** menu, or automatically through the session timeout in **Application Settings -> Security**.
+You can lock a database from the toolbar or from the **Database -> Lock Database** menu. It is also locked automatically after the session timeout set in **Application Settings -> Security**. Only clicks in the OneKeePass app restart this timeout; using the browser extension does not.
+
+Up to release 0.28.0, the session timeout locked only the app's screen. The database contents stayed decrypted in memory, and the browser extension and SSH agent could still use them. If you use one of those releases, lock the database yourself when you step away.
 
 ## Does OneKeePass lock my databases when the computer goes to sleep?
 

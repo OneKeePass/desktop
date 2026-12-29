@@ -6,6 +6,8 @@ This release is for macOS only.
 - The OneKeePass browser extension now works in **Safari 18.4 or later**. It comes with the app, so there is nothing else to install. Turn on **Safari** under **Settings → Browser Integration**, then turn on **OneKeePass** in **Safari → Settings → Extensions**
 
 #### Fixed
+- **Security:** a database locked by the session timeout is now fully locked, the same as when you lock it yourself. Before, only the app's screen was locked: the browser extension could still use the database, its SSH keys stayed in the SSH agent, and its content stayed decrypted in memory
+- Unlocking a database now always restarts its session timeout
 - Turning off a browser under **Settings → Browser Integration** now disconnects that browser's extension right away
 - Mac App Store version: browser integration can now be turned on when the browser's `NativeMessagingHosts` folder does not exist yet (#99)
 

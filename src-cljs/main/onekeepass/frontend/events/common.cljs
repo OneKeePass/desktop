@@ -834,11 +834,25 @@
       :fx (into [[:dispatch [:db-settings/notify-screen-locked]]]
                 (mapv (fn [db-key] [:bg-lock-kdbx [db-key]]) unlocked-keys))})))
 
+;; Restarts the session timeout of a database by recording the current time as its
+;; last user action time
+(defn- reset-user-action-time [app-db db-key]
+  (assoc app-db :opened-db-list
+         (mapv (fn [m]
+                 (if (= db-key (:db-key m))
+                   (assoc m :user-action-time (js/Date.now))
+                   m))
+               (:opened-db-list app-db))))
+
 ;; Dispatched from a open-db-form event
 (reg-event-fx
  :common/kdbx-database-unlocked
  (fn [{:keys [db]} [_event-id _kdbx-loaded]]
-   {:db (assoc-in-key-db db [:locked] false)
+   {:db (-> db
+            (assoc-in-key-db [:locked] false)
+            ;; The unlock may come from outside the main content (e.g. the tool bar), where
+            ;; no user action is recorded. Without this the next timeout check locks it again
+            (reset-user-action-time (active-db-key db)))
     :fx [;; TODO: Combine these reset calls with 'common/kdbx-database-loading-complete'
          ;; The active db-key is already set to this db by the unlock caller.
          [:bg-set-active-db-key (active-db-key db)]
@@ -1636,30 +1650,32 @@
 (reg-event-fx
  :user-action-detected
  (fn [{:keys [db]} []]
-   (let [db-key (active-db-key db)
-         dbs (mapv (fn [m]
-                     (if (= db-key (:db-key m))
-                       (assoc m :user-action-time (js/Date.now))
-                       m)) (:opened-db-list db))]
-     {:db (-> db (assoc-in [:opened-db-list] dbs))})))
+   {:db (reset-user-action-time db (active-db-key db))}))
 
-;; Locks all openned dbs that are timeout
+;; Locks all opened dbs that are timed out
 ;; Called periodically in the go loop
+;; Each one is also locked in the backend. Marking it locked only in the UI would leave its
+;; content decrypted in memory and still available to the browser extension and the SSH agent
 (reg-event-fx
  :check-db-list-to-lock
  (fn [{:keys [db]} [_event-id tick]]
-   (let [db (reduce (fn [db {:keys [db-key user-action-time]}]
-                      ;; If the user is not active for more that 15 minutes, the screen is locked
-                      (if  (> (- tick user-action-time) @session-timeout) ;; 2 min = 120000 , 5 min = 300000
-                        ;; Need to update :locked :show-content of all dbs that are timed out
-                        (-> db (assoc-in [db-key :locked] true)
-                            (assoc-in [db-key :show-content] :locked-content)
-                            (drop-entry-list-otps db-key))
-                        db)) db (:opened-db-list db))]
+   (let [timed-out-keys (->> (:opened-db-list db)
+                             (filter (fn [{:keys [user-action-time]}]
+                                       (> (- tick user-action-time) @session-timeout)))
+                             (map :db-key)
+                             ;; Already locked ones need no repeated backend call on every tick
+                             (remove (fn [db-key] (get-in db [db-key :locked])))
+                             vec)
+         db (reduce (fn [db db-key]
+                      (-> db (assoc-in [db-key :locked] true)
+                          (assoc-in [db-key :show-content] :locked-content)
+                          (drop-entry-list-otps db-key)))
+                    db timed-out-keys)]
      {:db db
       ;; For now only db-settings dialog receives this and closes if user leaves it open
       ;; and session timeout happens during that time
-      :fx [[:dispatch [:db-settings/notify-screen-locked]]]})))
+      :fx (into [[:dispatch [:db-settings/notify-screen-locked]]]
+                (mapv (fn [db-key] [:bg-lock-kdbx [db-key]]) timed-out-keys))})))
 
 ;; Called (from tauri-events) after the backend has locked every open database
 ;; in response to an OS suspend/sleep signal. The backend already encrypted the
