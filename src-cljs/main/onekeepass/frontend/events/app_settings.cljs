@@ -58,6 +58,12 @@
 (defn browser-reconnect-confirmed []
   (dispatch [:browser-integration/reconnect-confirmed]))
 
+(defn safari-extension-state []
+  (subscribe [:app-settings-safari-extension-state]))
+
+(defn safari-open-extension-settings []
+  (dispatch [:app-settings-safari-open-extension-settings]))
+
 (defn app-settings-modified []
   (subscribe [:app-settings-modified]))
 
@@ -167,7 +173,8 @@
                                          :auto-save
                                          :default-entry-category-groupings]))
               (assoc-in  [:app-settings :preference-data] pd))
-        :fx [[:load-browser-manifest-statuses nil]]})))
+        :fx [[:load-browser-manifest-statuses nil]
+             [:app-settings-load-safari-extension-state nil]]})))
 
 (reg-fx
  :load-browser-manifest-statuses
@@ -176,6 +183,33 @@
     (fn [api-response]
       (when-let [statuses (check-error api-response)]
         (dispatch [:browser-integration/manifest-statuses-loaded statuses]))))))
+
+;; Whether Safari knows the OneKeePass extension and has it turned on. Read each time
+;; the settings dialog opens, since the user changes it in Safari
+(reg-fx
+ :app-settings-load-safari-extension-state
+ (fn [_]
+   (bg/safari-extension-state
+    (fn [api-response]
+      (when-let [state (check-error api-response)]
+        (dispatch [:app-settings-safari-extension-state-loaded state]))))))
+
+(reg-event-db
+ :app-settings-safari-extension-state-loaded
+ (fn [db [_event-id state]]
+   (assoc-in db [:app-settings :safari-extension-state] state)))
+
+(reg-event-fx
+ :app-settings-safari-open-extension-settings
+ (fn [_cofx _event-vec]
+   {:fx [[:bg-safari-extension-show-settings nil]]}))
+
+(reg-fx
+ :bg-safari-extension-show-settings
+ (fn [_]
+   (bg/safari-extension-show-settings
+    (fn [api-response]
+      (on-error api-response)))))
 
 (reg-event-db
  :browser-integration/manifest-statuses-loaded
@@ -305,12 +339,14 @@
                            (let [error (:error api-response)]
                              (if (and error (str/starts-with? error "BrowserManifestNeedsUserGrant:"))
                                ;; MAS sandbox: manifest directory needs a one-time NSOpenPanel grant.
-                               ;; Payload format: "BrowserManifestNeedsUserGrant:<browser-id>|||<actual-dir>"
+                               ;; Payload format: "BrowserManifestNeedsUserGrant:<browser-id>|||<actual-dir>|||<start-dir>"
+                               ;; start-dir is empty when actual-dir exists
                                (let [payload  (subs error (count "BrowserManifestNeedsUserGrant:"))
-                                     parts    (str/split payload #"\|\|\|" 2)
+                                     parts    (str/split payload #"\|\|\|" 3)
                                      browser-id (str/trim (first parts))
-                                     actual-dir (some-> (second parts) str/trim not-empty)]
-                                 (dispatch [:browser-integration/needs-user-grant browser-id actual-dir]))
+                                     actual-dir (some-> (second parts) str/trim not-empty)
+                                     start-dir (some-> (nth parts 2 nil) str/trim not-empty)]
+                                 (dispatch [:browser-integration/needs-user-grant browser-id actual-dir start-dir]))
                                (when-not (on-error api-response)
                                  (dispatch [:common/load-app-preference])
                                  (dispatch [:app-settings-dialog-close]))))))))
@@ -324,6 +360,11 @@
  :browser-manifest-statuses
  (fn [db _query-vec]
    (get-in db [:app-settings :browser-manifest-statuses])))
+
+(reg-sub
+ :app-settings-safari-extension-state
+ (fn [db _query-vec]
+   (get-in db [:app-settings :safari-extension-state])))
 
 (reg-sub
  :browser-reconnect-confirm-dialog-data

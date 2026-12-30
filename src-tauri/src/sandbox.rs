@@ -1,9 +1,9 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-// App Group identifier shared between OneKeePass.app and onekeepass-proxy
-// in the Mac App Store build. Must also be registered for both bundle IDs
-// in the Apple Developer Portal and listed in their entitlements.
-#[cfg(all(target_os = "macos", feature = "mas-build"))]
+// App Group identifier shared between OneKeePass.app, onekeepass-proxy (Mac App
+// Store build) and the Safari extension (every macOS build). Must also be registered
+// for the bundle IDs in the Apple Developer Portal and listed in their entitlements.
+#[cfg(target_os = "macos")]
 pub const APP_GROUP_ID: &str = "group.com.onekeepass.desktop";
 
 // True when running inside macOS App Sandbox. Detection is via launchd's
@@ -71,6 +71,18 @@ pub fn group_container_path() -> Option<PathBuf> {
     None
 }
 
+// Folder of the Safari extension's socket: the App Group container, on every macOS
+// build. Kept apart from group_container_path(), which must stay None outside the
+// MAS build because bookmarks, log folders and the ssh-agent socket follow it.
+// A non-sandboxed build may touch this folder without a prompt only when it embeds
+// a provisioning profile that lists the group, so call this only once the user
+// has turned on Safari.
+#[cfg(target_os = "macos")]
+pub(crate) fn safari_ipc_dir() -> Option<PathBuf> {
+    let home = real_home_dir()?;
+    Some(home.join("Library/Group Containers").join(APP_GROUP_ID))
+}
+
 // Standard directory where the native-messaging manifest for `browser_id`
 // must be placed. Uses the real home dir even under sandbox so the path
 // always points to where the browser looks for manifests. Returns None for
@@ -87,6 +99,26 @@ pub(crate) fn browser_manifest_dir(browser_id: &str) -> Option<PathBuf> {
             home.join("Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts"),
         ),
         _ => None,
+    }
+}
+
+// `dir` itself when it exists, otherwise its closest parent that does
+pub(crate) fn nearest_existing_dir(dir: &Path) -> Option<PathBuf> {
+    dir.ancestors().find(|p| p.is_dir()).map(Path::to_path_buf)
+}
+
+// True when `granted` is `dir` or a parent of it, so access to `granted` includes `dir`.
+// Resolved paths are compared as well because either one can go through a symlink.
+pub(crate) fn dir_covers(granted: &Path, dir: &Path) -> bool {
+    if dir.starts_with(granted) {
+        return true;
+    }
+    let Some(existing) = nearest_existing_dir(dir) else {
+        return false;
+    };
+    match (granted.canonicalize(), existing.canonicalize()) {
+        (Ok(granted), Ok(existing)) => existing.starts_with(granted),
+        _ => false,
     }
 }
 
@@ -181,4 +213,38 @@ pub(crate) fn flatpak_filesystem_grant_missing(path: &std::path::Path) -> bool {
     }
 
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{dir_covers, nearest_existing_dir};
+    use std::fs;
+
+    #[test]
+    fn verify_browser_dir_grant() {
+        let root = std::env::temp_dir().join(format!("okp-grant-{}", std::process::id()));
+        let support = root.join("Application Support");
+        let target = support.join("Mozilla/NativeMessagingHosts");
+        fs::create_dir_all(support.join("Firefox")).unwrap();
+
+        // The folder is missing: a parent is accepted, a sibling is not
+        assert_eq!(nearest_existing_dir(&target), Some(support.clone()));
+        assert!(dir_covers(&support, &target));
+        assert!(dir_covers(&target, &target));
+        assert!(!dir_covers(&support.join("Firefox"), &target));
+
+        // The folder exists: something inside it is not enough
+        fs::create_dir_all(target.join("inner")).unwrap();
+        assert_eq!(nearest_existing_dir(&target), Some(target.clone()));
+        assert!(!dir_covers(&target.join("inner"), &target));
+
+        #[cfg(unix)]
+        {
+            let link = root.join("link");
+            std::os::unix::fs::symlink(&support, &link).unwrap();
+            assert!(dir_covers(&link, &target));
+        }
+
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

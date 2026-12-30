@@ -1,4 +1,3 @@
-use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -9,8 +8,8 @@ use crate::app_state;
 
 use crate::browser_service::{
     db_calls,
-    key_share::{BrowserServiceTx, SessionStore},
-    native_messaging_config, passkey_db, verifier, SUPPORTED_BROWSERS,
+    key_share::{ClientConnection, ConnectionKind, SessionStore},
+    native_messaging_config, passkey_db, safari, verifier, SAFARI, SUPPORTED_BROWSERS,
 };
 
 // What the extension fills from a selected entry. A login fill never carries the 2FA
@@ -256,25 +255,28 @@ fn check_field_len(
 
 impl Request {
     // Called when the app side proxy handler receives a native message json string from browser extension through okp proxy stdio app
-    pub(crate) async fn handle_input_message(input_message: String, sender: Arc<BrowserServiceTx>) {
+    pub(crate) async fn handle_input_message(input_message: String, client: ClientConnection) {
         // log::debug!("In handle_input_message ...");
 
         // TDDO:
         // Currently there is no request that has any sensitive data. So the extension side no encryption is done
         // In the future we pass any sensitive data as "message_data", then we need to decrypt and then convert that json to rust struct
-        match serde_json::from_str(&input_message) {
+        // Each request is answered on the connection it came in on. Associate replies by
+        // itself because its reply may wait for the user's approval
+        let resp = match serde_json::from_str(&input_message) {
             Ok(Request::Associate {
                 client_id,
                 extension_id,
             }) => {
-                Self::verify(client_id, extension_id, sender).await;
+                Self::verify(client_id, extension_id, client).await;
+                return;
             }
 
             Ok(Request::InitSessionKey {
                 association_id,
                 client_session_pub_key,
             }) => {
-                Self::init_session(&association_id, &client_session_pub_key).await;
+                Self::init_session(&association_id, &client_session_pub_key).await
             }
 
             Ok(Request::EnabledDatabaseMatchedEntryList {
@@ -289,7 +291,7 @@ impl Request {
                     list_kind,
                     request_id,
                 )
-                .await;
+                .await
             }
 
             Ok(Request::SelectedEntry {
@@ -300,7 +302,7 @@ impl Request {
                 fill_kind,
             }) => {
                 Self::entry_details_by_id(association_id, db_key, entry_uuid, fill_kind, request_id)
-                    .await;
+                    .await
             }
 
             Ok(Request::GetCustomIcon {
@@ -315,7 +317,7 @@ impl Request {
                     db_key,
                     custom_icon_uuid,
                 )
-                .await;
+                .await
             }
 
             // ── Passkey handlers ─────────────────────────────────────────────
@@ -323,7 +325,7 @@ impl Request {
                 ref association_id,
                 ref request_id,
             }) => {
-                Self::get_opened_databases_for_passkey(association_id, request_id).await;
+                Self::get_opened_databases_for_passkey(association_id, request_id).await
             }
 
             Ok(Request::GetDbGroupsForPasskey {
@@ -331,7 +333,7 @@ impl Request {
                 ref request_id,
                 ref db_key,
             }) => {
-                Self::get_db_groups_for_passkey(association_id, request_id, db_key).await;
+                Self::get_db_groups_for_passkey(association_id, request_id, db_key).await
             }
 
             Ok(Request::GetDbGroupEntriesForPasskey {
@@ -346,7 +348,7 @@ impl Request {
                     db_key,
                     group_uuid,
                 )
-                .await;
+                .await
             }
 
             Ok(Request::CreatePasskey {
@@ -373,7 +375,7 @@ impl Request {
                     group_uuid.clone(),
                     new_group_name.clone(),
                 )
-                .await;
+                .await
             }
 
             Ok(Request::GetPasskeyList {
@@ -390,7 +392,7 @@ impl Request {
                     origin,
                     tab_url.as_deref(),
                 )
-                .await;
+                .await
             }
 
             Ok(Request::CompletePasskeyAssertion {
@@ -411,7 +413,7 @@ impl Request {
                     origin,
                     tab_url.as_deref(),
                 )
-                .await;
+                .await
             }
 
             // Ok(x) => {
@@ -429,24 +431,29 @@ impl Request {
                     e,
                     &input_message
                 );
-                let resp = ResponseResult::with_error(
+                ResponseResult::with_error(
                     ResponseActionName::JsonParseError,
                     &format!("Error {} in deserializing the json", e),
-                );
-                // No session is yet available and we send the responde directly
-                let _r = sender.send(resp.json_str()).await;
+                )
             }
-        }
+        };
+
+        client.send(resp.json_str()).await;
     }
 
     // Called first time when the extension sends the associate message
     // Need to check that either user has already enabled the browser extension use and if not we need to ask user
     // confirm the extension use
-    async fn verify(
-        client_id: String,
-        extension_id: Option<String>,
-        sender: Arc<BrowserServiceTx>,
-    ) {
+    async fn verify(client_id: String, extension_id: Option<String>, client: ClientConnection) {
+        if let ConnectionKind::Safari { peer_verified } = client.kind {
+            Self::verify_safari(&client_id, peer_verified, client).await;
+            return;
+        }
+
+        // Proxy connections only. Their long-lived connection is also kept in the session
+        // so that the proxy can be told to disconnect later
+        let sender = client.sender;
+
         // Incoming client_id is the same as browser_id (e.g Firefox,Chrome)
         // At this time client_id, browser_id and association_id are the same
 
@@ -542,7 +549,12 @@ impl Request {
                         }
 
                         // User has allowed the browser ext connection
-                        let resp = match SessionStore::session_start(&association_id, sender).await
+                        let resp = match SessionStore::session_start(
+                            &association_id,
+                            &client_id,
+                            Some(sender.clone()),
+                        )
+                        .await
                         {
                             Ok(_) => ResponseResult::with_ok(Response::Associate {
                                 client_id,
@@ -556,8 +568,7 @@ impl Request {
                             ),
                         };
                         // Now send the response back to the extension
-                        SessionStore::send_session_response(&association_id, &resp.json_str())
-                            .await;
+                        let _r = sender.send(resp.json_str()).await;
                     }
                 })
             }
@@ -567,13 +578,56 @@ impl Request {
         verifier.run_verifier(&browser_id).await;
     }
 
-    async fn init_session(association_id: &str, client_session_pub_key: &str) {
+    // Associate from the Safari extension. Safari ends the extension's background every
+    // few minutes and any request still waiting dies with it, so this never waits for the
+    // user: when the user has not yet allowed Safari, the app asks and the reply says
+    // ASSOCIATION_PENDING right away. The extension then retries Associate.
+    async fn verify_safari(client_id: &str, peer_verified: bool, client: ClientConnection) {
+        let reply_error = |error: &str| {
+            ResponseResult::with_error(ResponseActionName::Associate, error).json_str()
+        };
+
+        // The Safari socket serves only the Safari extension
+        if client_id != SAFARI {
+            log::error!("Browser id {} is not accepted on the Safari connection", client_id);
+            client.send(reply_error("BROWSER_NOT_SUPPORTED")).await;
+            return;
+        }
+
+        if !peer_verified {
+            if cfg!(feature = "onekeepass-dev") {
+                log::warn!("Safari peer failed the code signature check; allowed in a dev build");
+            } else {
+                log::error!("Safari peer failed the code signature check; rejecting association");
+                client.send(reply_error("UNTRUSTED_CLIENT")).await;
+                return;
+            }
+        }
+
+        if !app_state::AppState::state_instance().is_browser_extension_use_enabled(SAFARI) {
+            let error = safari::approval_state_for_associate();
+            client.send(reply_error(error)).await;
+            return;
+        }
+
+        let association_id = Uuid::new_v4().to_string();
+        let resp = match SessionStore::session_start(&association_id, SAFARI, None).await {
+            Ok(_) => ResponseResult::with_ok(Response::Associate {
+                client_id: client_id.to_string(),
+                association_id,
+                app_version: app_state::AppState::state_instance().app_version(),
+            }),
+            Err(e) => ResponseResult::with_error(ResponseActionName::Associate, &format!("{}", e)),
+        };
+        client.send(resp.json_str()).await;
+    }
+
+    async fn init_session(association_id: &str, client_session_pub_key: &str) -> ResponseResult {
         // Curve25519 public key is 32 bytes → base64 = 44 chars; 64 gives ample headroom
         if let Err(e) = check_field_len("client_session_pub_key", client_session_pub_key, 64) {
             let resp =
                 ResponseResult::with_error(ResponseActionName::InitSessionKey, &format!("{}", e));
-            SessionStore::send_session_response(association_id, &resp.json_str()).await;
-            return;
+            return resp;
         }
         let resp = match SessionStore::init_session(association_id, client_session_pub_key).await {
             Ok(app_session_pub_key) => {
@@ -595,8 +649,7 @@ impl Request {
             }
         };
 
-        // Send using tx to output writer
-        SessionStore::send_session_response(&association_id, &resp.json_str()).await;
+        resp
     }
 
     async fn matched_entries_of_enabled_databases(
@@ -604,7 +657,7 @@ impl Request {
         input_url: &str,
         list_kind: BrowserEntryListKind,
         request_id: &str,
-    ) {
+    ) -> ResponseResult {
         let matched_entries = check_field_len("form_url", input_url, 2048)
             .and_then(|_| db_calls::find_matching_in_enabled_db_entries(input_url, list_kind))
             .and_then(|ref s| Ok(serde_json::to_string_pretty(s)?));
@@ -627,8 +680,7 @@ impl Request {
             ),
         };
 
-        // Send using tx to output writer
-        SessionStore::send_session_response(&association_id, &resp.json_str()).await;
+        resp
     }
 
     async fn custom_icon_for_browser_extension(
@@ -636,7 +688,7 @@ impl Request {
         request_id: &str,
         db_key: &str,
         custom_icon_uuid: &str,
-    ) {
+    ) -> ResponseResult {
         let custom_icon = check_field_len("db_key", db_key, 512)
             .and_then(|_| check_field_len("custom_icon_uuid", custom_icon_uuid, 64))
             .and_then(|_| db_calls::validate_db_key(db_key))
@@ -659,12 +711,12 @@ impl Request {
             ),
         };
 
-        SessionStore::send_session_response(association_id, &resp.json_str()).await;
+        resp
     }
 
     // ── Passkey handler implementations ──────────────────────────────────────
 
-    async fn get_opened_databases_for_passkey(association_id: &str, request_id: &str) {
+    async fn get_opened_databases_for_passkey(association_id: &str, request_id: &str) -> ResponseResult {
         let json_result = db_calls::get_opened_databases_for_passkey()
             .and_then(|ref dbs| Ok(serde_json::to_string_pretty(dbs)?));
 
@@ -686,10 +738,10 @@ impl Request {
             ),
         };
 
-        SessionStore::send_session_response(association_id, &resp.json_str()).await;
+        resp
     }
 
-    async fn get_db_groups_for_passkey(association_id: &str, request_id: &str, db_key: &str) {
+    async fn get_db_groups_for_passkey(association_id: &str, request_id: &str, db_key: &str) -> ResponseResult {
         let json_result = db_calls::validate_db_key(db_key)
             .and_then(|_| db_calls::get_db_groups_for_passkey(db_key))
             .and_then(|ref groups| Ok(serde_json::to_string_pretty(groups)?));
@@ -710,7 +762,7 @@ impl Request {
             ),
         };
 
-        SessionStore::send_session_response(association_id, &resp.json_str()).await;
+        resp
     }
 
     async fn get_db_group_entries_for_passkey(
@@ -718,7 +770,7 @@ impl Request {
         request_id: &str,
         db_key: &str,
         group_uuid: &str,
-    ) {
+    ) -> ResponseResult {
         let parse_result = uuid::Uuid::parse_str(group_uuid);
 
         let resp = match parse_result {
@@ -756,7 +808,7 @@ impl Request {
             }
         };
 
-        SessionStore::send_session_response(association_id, &resp.json_str()).await;
+        resp
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -771,7 +823,7 @@ impl Request {
         new_entry_name: Option<String>,
         group_uuid: Option<String>,
         new_group_name: Option<String>,
-    ) {
+    ) -> ResponseResult {
         let credential_result = check_field_len("options_json", options_json, 65536)
             .and_then(|_| check_field_len("origin", origin, 512))
             .and_then(|_| validate_https_origin(origin))
@@ -821,7 +873,7 @@ impl Request {
             ),
         };
 
-        SessionStore::send_session_response(association_id, &resp.json_str()).await;
+        resp
     }
 
     async fn get_passkey_list(
@@ -830,7 +882,7 @@ impl Request {
         options_json: &str,
         origin: &str,
         tab_url: Option<&str>,
-    ) {
+    ) -> ResponseResult {
         // Validate field sizes, origin structure, and tab-url cross-reference before parsing
         if let Err(e) = check_field_len("options_json", options_json, 65536)
             .and_then(|_| check_field_len("origin", origin, 512))
@@ -842,8 +894,7 @@ impl Request {
                 request_id,
                 &format!("{}", e),
             );
-            SessionStore::send_session_response(association_id, &resp.json_str()).await;
-            return;
+            return resp;
         }
         // Extract rpId and allowCredentials from the options JSON
         let parse_result: Result<serde_json::Value, _> = serde_json::from_str(options_json);
@@ -887,7 +938,7 @@ impl Request {
             }
         };
 
-        SessionStore::send_session_response(association_id, &resp.json_str()).await;
+        resp
     }
 
     async fn complete_passkey_assertion(
@@ -898,7 +949,7 @@ impl Request {
         options_json: &str,
         origin: &str,
         tab_url: Option<&str>,
-    ) {
+    ) -> ResponseResult {
         // sign_passkey_assertion already returns a JSON string — no re-serialization needed.
         let result = check_field_len("options_json", options_json, 65536)
             .and_then(|_| check_field_len("origin", origin, 512))
@@ -927,7 +978,7 @@ impl Request {
             ),
         };
 
-        SessionStore::send_session_response(association_id, &resp.json_str()).await;
+        resp
     }
 
     // Gets the entry detail data for a given db_key and entry uuid
@@ -937,7 +988,7 @@ impl Request {
         entry_uuid: &Uuid,
         fill_kind: SelectedEntryFillKind,
         request_id: &str,
-    ) {
+    ) -> ResponseResult {
         let json_converted_result = db_calls::validate_db_key(db_key).and_then(|_| match fill_kind {
             SelectedEntryFillKind::Login => db_calls::entry_details_by_id(db_key, entry_uuid)
                 .and_then(|ref s| Ok(serde_json::to_string_pretty(s)?)),
@@ -963,8 +1014,7 @@ impl Request {
             ),
         };
 
-        // Send using tx to output writer
-        SessionStore::send_session_response(&association_id, &resp.json_str()).await;
+        resp
     }
 }
 
@@ -1054,14 +1104,13 @@ pub enum Response {
 }
 
 impl Response {
+    // Ends the sessions of a browser the user has turned off. Sessions are keyed by a
+    // random association id, so they are found by their browser id
     pub(crate) fn disconnect(browser_id: &'static str) {
-        log::info!("Disonnecting from the browser extension as it is disabled");
+        log::info!("Disconnecting the {} extension as it is disabled", browser_id);
 
-        // browser_id is association_id
-        // Async call
         tauri::async_runtime::spawn(async move {
-            // This special DISCONNECT string is sent to the proxy instead of Json string
-            SessionStore::send_session_response(browser_id, "DISCONNECT").await;
+            SessionStore::end_browser_sessions(browser_id).await;
         });
     }
 }

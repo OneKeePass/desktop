@@ -6,8 +6,8 @@ use onekeepass_core::db_service::browser_extension::UrlMatchRule;
 use onekeepass_core::error::{self, Result};
 
 use crate::browser_service::{
-    self, start_proxy_handler, BraveNativeMessagingConfig, ChromeNativeMessagingConfig,
-    FirefoxNativeMessagingConfig, BRAVE, CHROME, FIREFOX,
+    self, safari, start_proxy_handler, BraveNativeMessagingConfig, ChromeNativeMessagingConfig,
+    FirefoxNativeMessagingConfig, BRAVE, CHROME, FIREFOX, SAFARI,
 };
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -101,11 +101,17 @@ impl BrowserExtSupport {
         if confirmed {
             // We need to this browser id so that we do not ask for the user permission again
             self.user_confirmed_browsers.insert(browser_id.to_string());
-            browser_service::run_verifier(true);
         } else {
             // User has rejected the connection
             self.user_confirmed_browsers.remove(&browser_id.to_string());
-            browser_service::run_verifier(false);
+        }
+
+        // Safari has no request waiting for the answer (see safari.rs), and running the
+        // stored verifier here would answer a waiting Chrome/Firefox request instead
+        if browser_id == SAFARI {
+            safari::user_answered(confirmed);
+        } else {
+            browser_service::run_verifier(confirmed);
         }
     }
 
@@ -128,23 +134,18 @@ impl BrowserExtSupport {
 
         let b64 = match crate::mas::bookmarks::load_browser_dir(browser_id) {
             Some(b) => b.clone(),
-            None => {
-                // Sentinel prefix parsed by the cljs bg-update-preference callback to
-                // distinguish this from a generic error and show the folder-picker dialog.
-                // Append the actual (non-~-abbreviated) manifest dir after "|||" so the
-                // cljs explainer dialog can show the real path to the user.
-                let actual_dir = crate::sandbox::browser_manifest_dir(browser_id)
-                    .map(|p| p.to_string_lossy().into_owned())
-                    .unwrap_or_default();
-                return Err(error::Error::UnexpectedError(format!(
-                    "BrowserManifestNeedsUserGrant:{}|||{}",
-                    browser_id, actual_dir
-                )));
-            }
+            None => return Err(needs_user_grant_error(browser_id)),
         };
 
-        let (handle, refreshed) = crate::mas::bookmarks::resolve_and_start(&b64)
-            .map_err(|e| error::Error::UnexpectedError(e.to_string()))?;
+        let (handle, refreshed) = match crate::mas::bookmarks::resolve_and_start(&b64) {
+            Ok(r) => r,
+            Err(e) => {
+                // For example the folder was deleted. Only a new grant can help
+                log::error!("Browser dir bookmark of {} is not usable: {}", browser_id, e);
+                crate::mas::bookmarks::remove_browser_dir(browser_id);
+                return Err(needs_user_grant_error(browser_id));
+            }
+        };
 
         if let Some(new_b64) = refreshed {
             if let Some(path) = crate::sandbox::browser_manifest_dir(browser_id) {
@@ -158,6 +159,20 @@ impl BrowserExtSupport {
 
         let result = op();
         crate::mas::bookmarks::release(handle);
+
+        if let Err(e) = &result {
+            // The bookmark does not give the access needed, for example when a parent of
+            // a missing manifest folder was picked. Dropping it makes the next save ask
+            // again instead of failing the same way every time.
+            log::error!("Browser manifest change failed for {}: {}", browser_id, e);
+            crate::mas::bookmarks::remove_browser_dir(browser_id);
+
+            let dir_missing = crate::sandbox::browser_manifest_dir(browser_id)
+                .is_some_and(|dir| !dir.exists());
+            if dir_missing {
+                return Err(needs_user_grant_error(browser_id));
+            }
+        }
         result
     }
 
@@ -227,6 +242,10 @@ impl BrowserExtSupport {
                         }
                     }
                     Ok(())
+                })
+                .and_then(|_| {
+                    self.safari_ext_add_or_remove(&allowed_browsers, &other.allowed_browsers);
+                    Ok(())
                 });
 
             if r.is_ok() {
@@ -250,6 +269,8 @@ impl BrowserExtSupport {
             // the next enable re-prompts via NSOpenPanel (fresh grant).
             crate::mas::bookmarks::clear_browser_dirs();
 
+            safari::stop_safari_listener();
+
             Ok(())
         };
 
@@ -268,6 +289,31 @@ impl BrowserExtSupport {
             // to browser specific location
             // TODO: Ensure that the config files are copied if required for all enabled browsers
             start_proxy_handler();
+
+            if self.allowed_browsers.contains(&SAFARI.to_string()) {
+                safari::start_safari_listener();
+            }
+        }
+    }
+
+    // Safari has no manifest to write. Turning it on starts the app's Safari socket,
+    // turning it off stops the socket and ends the Safari sessions
+    fn safari_ext_add_or_remove(
+        &mut self,
+        existing_allowed_browsers: &Vec<String>,
+        new_allowed_browsers: &Vec<String>,
+    ) {
+        let safari = SAFARI.to_string();
+        let was_on = existing_allowed_browsers.contains(&safari);
+        let is_on = new_allowed_browsers.contains(&safari);
+
+        if !was_on && is_on {
+            log::debug!("Starting the Safari listener");
+            safari::start_safari_listener();
+        } else if was_on && !is_on {
+            log::debug!("Stopping the Safari listener");
+            self.user_confirmed_browsers.remove(SAFARI);
+            safari::stop_safari_listener();
         }
     }
 
@@ -465,4 +511,26 @@ mod tests {
         let written = toml::to_string(&support).unwrap();
         assert!(written.contains("url_match_rule = \"whole_domain\""));
     }
+}
+
+// The prefix is parsed by the cljs bg-update-preference callback to distinguish this from
+// a generic error and show the folder-picker dialog. Fields after it are separated by "|||":
+// the browser id, the real manifest dir, and the folder the picker will open in when the
+// manifest dir does not exist (empty when it does).
+fn needs_user_grant_error(browser_id: &str) -> error::Error {
+    let actual_dir = crate::sandbox::browser_manifest_dir(browser_id);
+    let start_dir = actual_dir
+        .as_deref()
+        .filter(|dir| !dir.exists())
+        .and_then(crate::sandbox::nearest_existing_dir);
+    let to_text = |dir: Option<std::path::PathBuf>| {
+        dir.map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
+    error::Error::UnexpectedError(format!(
+        "BrowserManifestNeedsUserGrant:{}|||{}|||{}",
+        browser_id,
+        to_text(actual_dir.clone()),
+        to_text(start_dir)
+    ))
 }

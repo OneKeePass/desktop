@@ -50,7 +50,7 @@
   "Dialog shown on macOS App Sandbox builds when the app needs the user to
   click Allow on a folder picker so it can write the browser-extension manifest
   to the browser's NativeMessagingHosts directory."
-  [{:keys [dialog-show browser-id actual-dir]}]
+  [{:keys [dialog-show browser-id actual-dir start-dir]}]
   (when dialog-show
     (let [dir-hint (or actual-dir
                        (case browser-id
@@ -70,6 +70,12 @@
          [mui-typography {:sx {:mb 2}}
           (t/lstr-dlg-text "installGrantTxt1")]
          [mui-typography {:sx {:mb 2 :fontFamily "monospace" :fontSize "0.85em"}} dir-hint]
+         ;; The browser's folder is missing, so it can't be navigated to
+         (when start-dir
+           [:<>
+            [mui-typography {:sx {:mb 2}}
+             (t/lstr-dlg-text "installGrantMissingDirTxt")]
+            [mui-typography {:sx {:mb 2 :fontFamily "monospace" :fontSize "0.85em"}} start-dir]])
          [mui-typography {}
           (t/lstr-dlg-text "installGrantTxt2")]]]
        [mui-divider {:sx {:border-color (get-theme-color :divider-color1)}}]

@@ -217,6 +217,8 @@
         "rsPrivateKeyFile": "File chiave privata (opzionale)",
         "rsSavedConnections": "Connessioni salvate",
         "rsTargetRemote": "Questo database verrà creato sul server remoto.",
+        "safariExtensionDisabled": "Attiva OneKeePass in Impostazioni di Safari → Estensioni, poi consentilo sui siti web che usi.",
+        "safariExtensionEnabled": "OneKeePass è attivo in Safari.",
         "saveAs": "Salva Come",
         "saveRemote": "Salva su un server remoto",
         "saveToRemote": "Salva su remoto...",
@@ -380,6 +382,7 @@
             "externalDbChangedTxt2": "Hai modifiche non salvate. L'unione combina entrambi i set di modifiche; il ricaricamento scarta le modifiche locali.",
             "externalDbChangedTxt2Remote": "Hai modifiche non salvate. L'unione combina le tue modifiche con la versione remota.",
             "groupDeletePermanent": "Sei sicuro di voler eliminare questo gruppo e i suoi elementi in modo permanente?",
+            "installGrantMissingDirTxt": "Questa cartella non esiste ancora. La finestra di dialogo successiva si apre nella cartella indicata sotto. Fai clic su «Apri» senza scegliere un'altra cartella e OneKeePass creerà la cartella mancante.",
             "installGrantTxt1": "macOS richiede che OneKeePass abbia il permesso esplicito di scrivere il file manifest dell'estensione del browser. Nella finestra di dialogo successiva, naviga su:",
             "installGrantTxt2": "Fai clic su «Consenti» per concedere l'accesso. Questa è una richiesta una tantum per browser.",
             "mergeFailed": "Unione fallita",
@@ -580,6 +583,7 @@
         "ok": "OK",
         "openCsvFile": "Apri file csv",
         "openRemote": "Apri remoto",
+        "openSafariSettings": "Apri Impostazioni di Safari",
         "overwrite": "Sovrascrivi",
         "quit": "Esci",
         "quitWithoutSaving": "Esci senza salvare",
@@ -704,6 +708,7 @@
         "remoteUpToDate": "Il database remoto è aggiornato"
     },
     "snackbarErrorMessages": {
+        "browserManifestWrongDir": "OneKeePass non può usare quella cartella. Fai di nuovo clic su «Consenti» e scegli la cartella indicata",
         "databaseIsLocked": "Il database corrente è bloccato. Sbloccalo prima",
         "entryUuidExistsInTarget": "Una voce con lo stesso uuid esiste già nel database di destinazione. Unisci i database",
         "groupUuidExistsInTarget": "Un gruppo con lo stesso uuid esiste già nel database di destinazione. Unisci i database",

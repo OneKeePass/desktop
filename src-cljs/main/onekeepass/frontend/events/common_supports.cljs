@@ -36,6 +36,10 @@
     (lstr-error-sm 'groupUuidExistsInTarget)
     ;;"A group with the same uuid already exists in the target database"
 
+    (= error "ErrorBrowserManifestWrongDir")
+    (lstr-error-sm 'browserManifestWrongDir)
+    ;;"OneKeePass can't use that folder. Choose the folder shown"
+
     :else
     error))
 

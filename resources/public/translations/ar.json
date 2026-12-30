@@ -217,6 +217,8 @@
         "rsPrivateKeyFile": "ملف المفتاح الخاص (اختياري)",
         "rsSavedConnections": "الاتصالات المحفوظة",
         "rsTargetRemote": "سيتم إنشاء قاعدة البيانات هذه على الخادم البعيد.",
+        "safariExtensionDisabled": "شغّل OneKeePass من إعدادات Safari ← الامتدادات، ثم اسمح له بالعمل على المواقع التي تستخدمها.",
+        "safariExtensionEnabled": "تم تشغيل OneKeePass في Safari.",
         "saveAs": "حفظ باسم",
         "saveRemote": "حفظ على خادم بعيد",
         "saveToRemote": "حفظ إلى البعيد...",
@@ -380,6 +382,7 @@
             "externalDbChangedTxt2": "لديك تغييرات غير محفوظة. يجمع الدمج كلا مجموعتي التغييرات؛ يتجاهل إعادة التحميل تغييراتك المحلية.",
             "externalDbChangedTxt2Remote": "لديك تغييرات غير محفوظة. يجمع الدمج تغييراتك مع النسخة البعيدة.",
             "groupDeletePermanent": "هل أنت متأكد أنك تريد حذف هذه المجموعة وأبنائها نهائيًا؟",
+            "installGrantMissingDirTxt": "هذا المجلد غير موجود بعد. سيُفتح الحوار التالي في المجلد أدناه. انقر هناك على «فتح» دون اختيار مجلد آخر، وسينشئ OneKeePass المجلد المفقود.",
             "installGrantTxt1": "يتطلب نظام macOS من OneKeePass الحصول على إذن صريح لكتابة ملف بيان امتداد المتصفح. في الحوار التالي، انتقل إلى:",
             "installGrantTxt2": "انقر على «السماح» لمنح الوصول. هذا طلب لمرة واحدة لكل متصفح.",
             "mergeFailed": "فشل الدمج",
@@ -580,6 +583,7 @@
         "ok": "موافق",
         "openCsvFile": "فتح ملف CSV",
         "openRemote": "فتح بعيد",
+        "openSafariSettings": "فتح إعدادات Safari",
         "overwrite": "الكتابة فوق",
         "quit": "خروج",
         "quitWithoutSaving": "خروج بدون حفظ",
@@ -704,6 +708,7 @@
         "remoteUpToDate": "قاعدة البيانات البعيدة محدّثة"
     },
     "snackbarErrorMessages": {
+        "browserManifestWrongDir": "لا يمكن لـ OneKeePass استخدام ذلك المجلد. انقر على «السماح» مرة أخرى واختر المجلد الموضح",
         "databaseIsLocked": "قاعدة البيانات الحالية مغلقة. افتح قفلها أولاً",
         "entryUuidExistsInTarget": "يوجد إدخال بنفس uuid في قاعدة البيانات الهدف بالفعل. قم بدمج قواعد البيانات",
         "groupUuidExistsInTarget": "توجد مجموعة بنفس uuid في قاعدة البيانات الهدف بالفعل. قم بدمج قواعد البيانات",

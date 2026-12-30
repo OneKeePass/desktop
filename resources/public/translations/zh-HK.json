@@ -217,6 +217,8 @@
         "rsPrivateKeyFile": "私密金鑰文件（可選）",
         "rsSavedConnections": "已保存的連接",
         "rsTargetRemote": "此資料庫將在遠端伺服器上創建。",
+        "safariExtensionDisabled": "請在 Safari 設定 → 延伸功能中啟用 OneKeePass，然後在您使用的網站上允許它。",
+        "safariExtensionEnabled": "OneKeePass 已在 Safari 中啟用。",
         "saveAs": "另存為",
         "saveRemote": "保存到遠端伺服器",
         "saveToRemote": "保存到遠程...",
@@ -380,6 +382,7 @@
             "externalDbChangedTxt2": "您有未保存的更改。合併會合並兩組更改；重新載入會丟棄您的本地更改。",
             "externalDbChangedTxt2Remote": "您有未保存的更改。合併會將您的更改與遠程版本合併。",
             "groupDeletePermanent": "你確定要刪除組和它的子組？",
+            "installGrantMissingDirTxt": "此資料夾尚不存在。下一個對話方塊將在下方所示的資料夾中開啟。請直接點擊「打開」，不要選擇其他資料夾，OneKeePass 將建立缺少的資料夾。",
             "installGrantTxt1": "macOS 要求 OneKeePass 獲得明確許可權才能寫入瀏覽器擴展清單檔。在下一個對話方塊中，請導航到：",
             "installGrantTxt2": "點擊「允許」以授予存取權限。每個瀏覽器只需操作一次。",
             "mergeFailed": "合併失敗",
@@ -580,6 +583,7 @@
         "ok": "確定",
         "openCsvFile": "開啟CSV文件",
         "openRemote": "開啟遠程",
+        "openSafariSettings": "打開 Safari 設定",
         "overwrite": "重寫",
         "quit": "退出",
         "quitWithoutSaving": "不保存並退出",
@@ -704,6 +708,7 @@
         "remoteUpToDate": "遠端資料庫已是最新"
     },
     "snackbarErrorMessages": {
+        "browserManifestWrongDir": "OneKeePass 無法使用該資料夾。請再次點擊「允許」並選擇所示的資料夾",
         "databaseIsLocked": "當前資料庫已鎖定。請先解鎖",
         "entryUuidExistsInTarget": "目標資料庫中已存在具有相同 uuid 的條目。請合併資料庫",
         "groupUuidExistsInTarget": "目標資料庫中已存在具有相同 uuid 的組。請合併資料庫",

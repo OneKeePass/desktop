@@ -3,6 +3,7 @@
   (:require
    [onekeepass.frontend.background :as bg]
    [onekeepass.frontend.events.common :refer [on-error]]
+   [onekeepass.frontend.events.common-supports :refer [error-to-msg-text]]
    [re-frame.core :refer [dispatch reg-event-fx reg-fx]]))
 
 (set! *warn-on-infer* true)
@@ -43,12 +44,14 @@
 ;; Shown when the MAS sandbox requires a folder-picker grant before the
 ;; native-messaging manifest can be written for the given browser.
 ;; actual-dir is the real expanded path from the Rust side (may be nil on non-mac).
+;; start-dir is set only when actual-dir does not exist yet: the folder picker opens
+;; there, and granting it lets the app create actual-dir.
 (reg-event-fx
  :browser-integration/needs-user-grant
- (fn [{:keys [_db]} [_event-id browser-id actual-dir]]
+ (fn [{:keys [_db]} [_event-id browser-id actual-dir start-dir]]
    {:fx [[:dispatch [:generic-dialog-show-with-state
                      :browser-extension-install-grant-dialog
-                     {:browser-id browser-id :actual-dir actual-dir}]]]}))
+                     {:browser-id browser-id :actual-dir actual-dir :start-dir start-dir}]]]}))
 
 ;; Dispatched when the user clicks Allow in the explainer dialog.
 ;; Calls browser_ext_pick_install_dir on the Tauri side, then re-dispatches
@@ -65,8 +68,11 @@
    (bg/browser-ext-pick-install-dir
     browser-id
     (fn [api-response]
-      (dispatch [:generic-dialog-close :browser-extension-install-grant-dialog])
-      (when-not (on-error api-response)
+      ;; The dialog stays open on an error, so that the user can pick again
+      (when-not (on-error api-response
+                          (fn [error]
+                            (dispatch [:common/message-snackbar-error-open (error-to-msg-text error)])))
+        (dispatch [:generic-dialog-close :browser-extension-install-grant-dialog])
         ;; Re-trigger the full settings save now that the bookmark is stored.
         (dispatch [:app-settings-save]))))))
  

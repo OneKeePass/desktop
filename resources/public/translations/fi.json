@@ -217,6 +217,8 @@
         "rsPrivateKeyFile": "Yksityinen avaintiedosto (valinnainen)",
         "rsSavedConnections": "Tallennetut yhteydet",
         "rsTargetRemote": "Tämä tietokanta luodaan etäpalvelimelle.",
+        "safariExtensionDisabled": "Ota OneKeePass käyttöön kohdassa Safarin asetukset → Laajennukset ja salli se sitten käyttämilläsi verkkosivustoilla.",
+        "safariExtensionEnabled": "OneKeePass on käytössä Safarissa.",
         "saveAs": "Tallenna nimellä",
         "saveRemote": "Tallenna etäpalvelimelle",
         "saveToRemote": "Tallenna etäpalvelimelle...",
@@ -380,6 +382,7 @@
             "externalDbChangedTxt2": "Sinulla on tallentamattomia muutoksia. Yhdistäminen yhdistää molemmat muutosjoukot; Lataa uudelleen hylkää paikalliset muutoksesi.",
             "externalDbChangedTxt2Remote": "Sinulla on tallentamattomia muutoksia. Yhdistäminen yhdistää muutoksesi etäversioon.",
             "groupDeletePermanent": "Haluatko varmasti poistaa tämän ryhmän ja kentät?",
+            "installGrantMissingDirTxt": "Tätä kansiota ei ole vielä olemassa. Seuraava valintaikkuna avautuu alla olevaan kansioon. Napsauta siinä \"Avaa\" valitsematta toista kansiota, niin OneKeePass luo puuttuvan kansion.",
             "installGrantTxt1": "macOS vaatii OneKeePassia saamaan nimenomaisen luvan kirjoittaa selaimen laajennusmanifestin. Seuraavassa valintaikkunassa siirry:",
             "installGrantTxt2": "Napsauta \"Salli\" myöntääksesi käyttöoikeus. Tämä on kertaluonteinen kehotus per selain.",
             "mergeFailed": "Yhdistäminen epäonnistui",
@@ -580,6 +583,7 @@
         "ok": "OK",
         "openCsvFile": "Avaa csv tiedosto",
         "openRemote": "Avaa etäpalvelin",
+        "openSafariSettings": "Avaa Safarin asetukset",
         "overwrite": "Ylikirjoita",
         "quit": "Lopeta",
         "quitWithoutSaving": "Lopeta tallentamatta",
@@ -704,6 +708,7 @@
         "remoteUpToDate": "Etätietokanta on ajan tasalla"
     },
     "snackbarErrorMessages": {
+        "browserManifestWrongDir": "OneKeePass ei voi käyttää kyseistä kansiota. Napsauta \"Salli\" uudelleen ja valitse näytetty kansio",
         "databaseIsLocked": "Nykyinen tietokanta on lukittu. Avaa se ensin",
         "entryUuidExistsInTarget": "Kohdetietokannassa on jo tietue samalla uuid:lla. Yhdistä tietokannat",
         "groupUuidExistsInTarget": "Kohdetietokannassa on jo ryhmä samalla uuid:lla. Yhdistä tietokannat",

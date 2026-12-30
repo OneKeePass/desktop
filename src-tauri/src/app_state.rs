@@ -496,17 +496,13 @@ impl AppState {
     ) -> Result<()> {
         use tauri_plugin_dialog::DialogExt;
 
-        // NSOpenPanel ignores set_directory when the target doesn't exist yet.
-        // Walk up to the nearest existing ancestor so the picker opens nearby
-        // rather than falling back to whatever the user last opened elsewhere.
-        let default_dir = sandbox::browser_manifest_dir(browser_id).and_then(|mut path| loop {
-            if path.exists() {
-                break Some(path);
-            }
-            if !path.pop() {
-                break None;
-            }
-        });
+        let Some(target_dir) = sandbox::browser_manifest_dir(browser_id) else {
+            return Ok(());
+        };
+
+        // NSOpenPanel ignores set_directory when the target doesn't exist yet, so the
+        // picker opens at the nearest parent that does
+        let default_dir = sandbox::nearest_existing_dir(&target_dir);
 
         let mut builder = app.dialog().file();
         if let Some(dir) = default_dir {
@@ -528,9 +524,29 @@ impl AppState {
             }
         };
 
-        let path_str = picked_path.to_string();
+        let picked_dir = std::path::PathBuf::from(picked_path.to_string());
 
-        // Create a security-scoped bookmark while the panel grant is still active.
+        // Access to any other folder would not let the manifest be written
+        if !sandbox::dir_covers(&picked_dir, &target_dir) {
+            log::error!(
+                "browser_ext_pick_install_dir: {:?} is not {:?} or a parent of it",
+                &picked_dir,
+                &target_dir
+            );
+            // Matched by the cljs side to show a translated message
+            return Err(onekeepass_core::error::Error::DataError(
+                "ErrorBrowserManifestWrongDir",
+            ));
+        }
+
+        // The browser may never have created this folder. The access just granted to a
+        // parent covers creating it
+        std::fs::create_dir_all(&target_dir)?;
+
+        // Bookmark the manifest folder itself even when a parent was picked, so that
+        // the access kept across launches is no wider than needed. This has to be done
+        // while the panel grant is still active.
+        let path_str = target_dir.to_string_lossy().to_string();
         let b64 = match mas::bookmarks::create(&path_str) {
             Some(b) => b,
             None => {
