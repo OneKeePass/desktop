@@ -152,6 +152,11 @@ pub(crate) fn stdin_to_main_app(app_connection_writer: WriteHalf<Connection>) ->
                 break 'stdin_outer;
             }
 
+            // The app is already running and this message is only for this proxy
+            if crate::app_launcher::is_launch_request(&message_bytes_buf) {
+                continue 'stdin_outer;
+            }
+
             log::debug!(
                 "STD-IN-TO-APP: Sending stdin read  str {:?} to the app",
                 String::from_utf8(message_bytes_buf.to_vec())
