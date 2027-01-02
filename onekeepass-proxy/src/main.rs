@@ -1,3 +1,4 @@
+mod app_launcher;
 mod proxy_client;
 mod sandbox;
 
@@ -188,7 +189,7 @@ async fn main() {
     // The proxy is browser-spawned and may start before the parent app has
     // had a chance to create it. An entitled process can mkdir inside the
     // container directly without needing the NSFileManager API.
-    let server_id = match sandbox::group_container_path() {
+    let server_id = || match sandbox::group_container_path() {
         Some(parent) => {
             let _ = std::fs::create_dir_all(&parent);
             ServerId::new(NATIVE_MESSAGE_CONNECTION_NAME).parent_folder(parent)
@@ -196,12 +197,20 @@ async fn main() {
         None => ServerId::new(NATIVE_MESSAGE_CONNECTION_NAME),
     };
 
-    log::info!("Proxy side end point connection pat (server_id) is {:?}", &server_id);
+    log::info!("Proxy side end point connection pat (server_id) is {:?}", &server_id());
 
-    let Ok(connection_to_server) = Endpoint::connect(server_id).await else {
+    let connection = match Endpoint::connect(server_id()).await {
+        Ok(connection) => Some(connection),
+        // The app is not running. It is opened only if the user asked for it in the extension
+        Err(_) if app_launcher::launch_requested().await => app_launcher::launch_and_connect(server_id).await,
+        Err(_) => None,
+    };
+
+    let Some(connection_to_server) = connection else {
         log::error!("Failed to connect to the server and sending error msg.....");
         send_app_connection_not_available_error();
-        return;
+        // Not a 'return', as the runtime would wait for the thread that may still be reading stdin
+        std::process::exit(0);
     };
 
     let (app_connection_reader, app_connection_writer) = split(connection_to_server);
