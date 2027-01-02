@@ -1648,18 +1648,28 @@
 (reg-event-fx
  :check-db-list-to-lock
  (fn [{:keys [db]} [_event-id tick]]
-   (let [db (reduce (fn [db {:keys [db-key user-action-time]}]
-                      ;; If the user is not active for more that 15 minutes, the screen is locked
-                      (if  (> (- tick user-action-time) @session-timeout) ;; 2 min = 120000 , 5 min = 300000
-                        ;; Need to update :locked :show-content of all dbs that are timed out
-                        (-> db (assoc-in [db-key :locked] true)
-                            (assoc-in [db-key :show-content] :locked-content)
-                            (drop-entry-list-otps db-key))
-                        db)) db (:opened-db-list db))]
+   (let [timed-out-keys (->> (:opened-db-list db)
+                             ;; If the user is not active for more that 15 minutes, the screen is locked
+                             ;; 2 min = 120000 , 5 min = 300000
+                             (filter (fn [{:keys [user-action-time]}]
+                                       (> (- tick user-action-time) @session-timeout)))
+                             (map :db-key)
+                             ;; A db that is already locked was locked in the backend at that time
+                             (remove (fn [db-key] (locked? db db-key))))
+         ;; Need to update :locked :show-content of all dbs that are timed out
+         db (reduce (fn [db db-key]
+                      (-> db (assoc-in [db-key :locked] true)
+                          (assoc-in [db-key :show-content] :locked-content)
+                          (drop-entry-list-otps db-key)))
+                    db timed-out-keys)]
      {:db db
-      ;; For now only db-settings dialog receives this and closes if user leaves it open
-      ;; and session timeout happens during that time
-      :fx [[:dispatch [:db-settings/notify-screen-locked]]]})))
+      ;; The lock screen alone does not lock anything. The backend needs to be told so that the
+      ;; db content is encrypted in memory and the browser extension and the ssh agent can no
+      ;; longer reach it
+      ;; For now only db-settings dialog receives 'notify-screen-locked' and closes if user
+      ;; leaves it open and session timeout happens during that time
+      :fx (into [[:dispatch [:db-settings/notify-screen-locked]]]
+                (mapv (fn [db-key] [:bg-lock-kdbx [db-key]]) timed-out-keys))})))
 
 ;; Called (from tauri-events) after the backend has locked every open database
 ;; in response to an OS suspend/sleep signal. The backend already encrypted the
